@@ -59,6 +59,10 @@ extern float Ctst;
 extern float SineTST;
 extern float CosTST ;
 
+extern float testUd;
+extern float testUq;
+extern float IDrag;
+
 extern int16_t Angle;
 
 extern int16_t AngleAdd;

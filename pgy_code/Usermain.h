@@ -6,9 +6,14 @@
 #include "FlashProg.h"
 #include "OrthPLL.h"
 
+extern uint8_t SLO_FLAG;
+extern uint8_t ADC_FLAG;
+
 void Pgy_Init();
 void Pgy_Fast_Loop();
 void Pgy_Slow_Loop();
 void Pgy_MainLoop();
+
+void FOC_RUN();
 
 #endif

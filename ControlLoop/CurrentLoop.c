@@ -40,21 +40,11 @@ float Filt4;
 
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
-    static uint8_t adc_tick = 0;
     if (hadc->Instance == ADC1)
     {
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);
-        adc_tick++;
-
-        PLLSpeedCal();
-        if (adc_tick >= 20)
-        {
-            adc_tick = 0;
-
-            OUTSIDELOOP();
-        }
-
+    
         /*******获取相电流值*******/
 
         M1.phA = ADC_HIGH[0];
@@ -92,142 +82,11 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 
         MultiCal();
 
-        if (ADCCalibDone)
+        ADC_FLAG = 1;
+
+        if(ADC_FLAG && SLO_FLAG)
         {
-            ACCurrentProt(&M0, &PhasecurrentM0);
-            ACCurrentProt(&M1, &PhasecurrentM1);
-            CurrentOverLoadProt();
-        }
-
-        if (M0.controller == Type_FPVc || M0.controller == Type_torque)
-        {
-            M0.PID_q.ref = ClimbingTorq(TorqueRefClimbing);
-            M1.PID_q.ref = M0.PID_q.ref;
-        }
-
-        /*******获取相电流值*******/
-        /*******电机运行状态切换*******/
-
-        switch (motor_status)
-        {
-        case Standby: {
-            PWMRest();
-            break;
-        }
-        case ADCOfst: {
-            Current_calibrateOffsets(&M0, &M1);
-            break;
-        }
-        case PrePos: {
-            break;
-        }
-        case VolControl: {
-            /**********电压开环测试*******/
-
-            PWMSet();
-            voltage_power_supply = 48.0f;
-            Angle += AngleAdd;
-
-            M0.electrical_angle_int = Angle;
-            getFOCCurrents(&M0, M0.electrical_angle_int);
-            setPhaseVoltage(&M0, testUq, testUd, Angle);
-
-            M1.electrical_angle_int = Angle;
-            getFOCCurrents(&M1, M1.electrical_angle_int);
-            setPhaseVoltage(&M1, testUq, testUd, Angle);
-
-            /**********电压开环测试*******/
-
-            break;
-        }
-        case CurControl: {
-            PWMSet();
-
-            voltage_power_supply = 48.0f;
-
-            Angle += AngleAdd;
-
-            M0.enable = 1;
-            M0.electrical_angle_int = Angle;
-
-            M0.PID_q.ref = 0.0f;
-
-            M0.PID_d.ref = IDrag;
-            loopFOC(&M0);
-
-            M1.enable = 1;
-            M1.electrical_angle_int = Angle;
-
-            M1.PID_q.ref = 0.0f;
-
-            M1.PID_d.ref = IDrag;
-            loopFOC(&M1);
-
-            /**********电压开环测试*******/
-
-            break;
-        }
-        case Running: {
-
-            /**********电压开环测试*******/
-            PWMSet();
-            //            voltage_power_supply = 48.0f;
-            M0.enable = 1;
-            M0.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
-
-            M0.PID_d.ref = 0.0f;
-
-            loopFOC(&M0);
-
-            M1.enable = 1;
-            M1.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
-
-            M1.PID_d.ref = 0.0f;
-
-            loopFOC(&M1);
-
-            /**********电压开环测试*******/
-
-            break;
-        }
-        case ZeroPos: {
-            PWMRest();
-            break;
-        }
-        case ERROR: {
-
-            PWMRest();
-            break;
-        }
-        case StillStandby: {
-            M0.PID_d.integral_prev = 0;
-            M0.PID_q.integral_prev = 0;
-            M0.PID_vel.integral_prev = 0;
-
-            M1.PID_d.integral_prev = 0;
-            M1.PID_q.integral_prev = 0;
-            M1.PID_vel.integral_prev = 0;
-
-            TIM1->CCR1 = 0;
-            TIM1->CCR2 = 0;
-            TIM1->CCR3 = 0;
-
-            TIM8->CCR1 = 0;
-            TIM8->CCR2 = 0;
-            TIM8->CCR3 = 0;
-            break;
-        }
-        case RelxStandby: {
-            M0.PID_d.integral_prev = 0;
-            M0.PID_q.integral_prev = 0;
-            M0.PID_vel.integral_prev = 0;
-
-            M1.PID_d.integral_prev = 0;
-            M1.PID_q.integral_prev = 0;
-            M1.PID_vel.integral_prev = 0;
-            PWMRest();
-            break;
-        }
+            FOC_RUN();
         }
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 1);
