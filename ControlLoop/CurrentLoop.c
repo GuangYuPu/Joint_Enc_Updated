@@ -53,7 +53,6 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
         PhasecurrentM1.c = (M1.phC - M1.offset_ic) * M1.gain_c;
         PhasecurrentM1.b = -PhasecurrentM1.a - PhasecurrentM1.c;
 
-        BzCurrent = (ADC_LOW[5] - M0.offset_ibz) * 0.00143884892f;
 
         M0.phA = ADC_HIGH[2];
         M0.phC = ADC_HIGH[3];
@@ -62,21 +61,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
         PhasecurrentM0.c = (M0.phC - M0.offset_ic) * M0.gain_c;
         PhasecurrentM0.b = -PhasecurrentM0.a - PhasecurrentM0.c;
 
-        ENCOD_PLL.ADC_X = (ADC_HIGH[5] - ADC_X_Shift) * ADC_X_Amp;
-        ENCOD_PLL.ADC_Y = (ADC_HIGH[4] - ADC_Y_Shift) * ADC_Y_Amp;
-
-        Filt1 = (ADC_HIGH[6] - ADC_W_Shift) * ADC_W_Amp;
-
-        Filt2 = Filt2 * 0.995f + Filt1 * 0.005f;
-
-        ENCOD_PLL.ADC_W = Filt2;
-
-        Filt3 = (ADC_HIGH[7] - ADC_Z_Shift) * ADC_Z_Amp;
-
-        Filt4 = Filt4 * 0.995f + Filt3 * 0.005f;
-        ENCOD_PLL.ADC_Z = Filt4;
-
-        Orth_CAL(&ENCOD_PLL);
+        /* 2026-11: sin/cos encoder replaced by BiSS-C; angle from BISS_C.c */
 
         DelayPosRead();
 

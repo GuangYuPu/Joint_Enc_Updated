@@ -86,7 +86,6 @@ virtualFolder:
       files:
         - path: Hardware/BoardSense.c
         - path: Hardware/KTH7823.c
-        - path: Hardware/KTM5900.c
         - path: Hardware/Protection.c
         - path: Hardware/UTILS.c
         - path: Hardware/FlashProg.c

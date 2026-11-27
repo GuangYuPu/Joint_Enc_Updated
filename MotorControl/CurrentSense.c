@@ -5,8 +5,8 @@
 
 PhaseCurrent_s PhasecurrentM0;
 PhaseCurrent_s PhasecurrentM1;
-uint16_t  ADC_HIGH[8];
-uint16_t  ADC_LOW[6];
+uint16_t  ADC_HIGH[4];
+uint16_t  ADC_LOW[5];
 
 uint8_t ADCCalibDone = 0;
 /******************************************************************************/
@@ -32,10 +32,7 @@ void ADC_Init_synch(void)
 	
 	HAL_TIM_Base_Start(&htim1);
 	HAL_TIM_Base_Start(&htim8);
-	HAL_TIM_Base_Start(&htim4);
 	
-	HAL_TIM_PWM_Start(&htim4,TIM_CHANNEL_1);
-	__HAL_TIM_SetCompare(&htim4,TIM_CHANNEL_1,0.0f*17000);
 	
 	
 	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);
@@ -64,8 +61,8 @@ void ADC_Init_synch(void)
 		
 
 
-		HAL_ADC_Start_DMA(&hadc1,(uint32_t*)ADC_HIGH,8);//???????????????,???,??DMA?
-		HAL_ADC_Start_DMA(&hadc2,(uint32_t*)ADC_LOW,6);//???????????????,???,??DMA?
+		HAL_ADC_Start_DMA(&hadc1,(uint32_t*)ADC_HIGH,4);//???????????????,???,??DMA?
+		HAL_ADC_Start_DMA(&hadc2,(uint32_t*)ADC_LOW,5);//???????????????,???,??DMA?
 
 		motor_status = ADCOfst;
 		
@@ -97,7 +94,6 @@ void Current_calibrateOffsets(MOTORController *M,MOTORController*N)
 		 M->offset_sumb += M->phB;
 		 M->offset_sumc += M->phC;
 		
-		M->offset_sumbz +=ADC_LOW[5];
 		
 		
 		 N->offset_suma += N->phA;

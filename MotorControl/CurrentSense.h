@@ -50,8 +50,8 @@ extern DQCurrent_s currentM0,currentM1;
 extern AlphBeta_s AlphBetaCurM0,AlphBetCuraIM1;
 extern AlphBeta_s AlphBetaVolM0,AlphBetaVolM1;
 
-extern uint16_t  ADC_HIGH[8];
-extern uint16_t  ADC_LOW[6];
+extern uint16_t  ADC_HIGH[4];
+extern uint16_t  ADC_LOW[5];
 
 extern uint8_t ADCCalibDone;
 

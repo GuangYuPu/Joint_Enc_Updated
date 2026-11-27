@@ -954,11 +954,6 @@
               <FilePath>..\Hardware\KTH7823.c</FilePath>
             </File>
             <File>
-              <FileName>KTM5900.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Hardware\KTM5900.c</FilePath>
-            </File>
-            <File>
               <FileName>Protection.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Hardware\Protection.c</FilePath>
