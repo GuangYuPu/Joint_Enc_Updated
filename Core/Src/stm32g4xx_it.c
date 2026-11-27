@@ -33,6 +33,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+/* SW_PWM (PB6) main switch thresholds: ON >= 60V, OFF <= 50V (10V hysteresis) */
+#define SW_PWM_ON_VOLTAGE     60.0f
+#define SW_PWM_OFF_VOLTAGE    50.0f
 
 /* USER CODE END PD */
 
@@ -214,6 +217,26 @@ void SysTick_Handler(void)
 	Motor_ControlStep(BoardTemp,StatorTemp);
 	Motor_ControlStep(BoardTemp2,StatorTemp2);
 	HeatProt();
+
+	/* ===== SW_PWM (PB6) main circuit switch =====
+	 * bus >= 60V -> close (high);  bus <= 50V -> open (low);  50~60V keep state.
+	 * PB6 is driven low by MX_GPIO_Init at boot, so the bus is pre-charged via 50 ohm first. */
+	{
+		static uint8_t sw_pwm_on = 0u;
+		if (sw_pwm_on == 0u)
+		{
+			if (voltage_power_supply >= SW_PWM_ON_VOLTAGE)
+			{
+				sw_pwm_on = 1u;
+				HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_SET);
+			}
+		}
+		else if (voltage_power_supply <= SW_PWM_OFF_VOLTAGE)
+		{
+			sw_pwm_on = 0u;
+			HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, GPIO_PIN_RESET);
+		}
+	}
 	
   /* USER CODE END SysTick_IRQn 1 */
 }
