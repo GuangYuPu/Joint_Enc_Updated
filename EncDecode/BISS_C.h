@@ -26,7 +26,10 @@ extern "C" {
 #define BISS_TIM_PSC             0U
 #define BISS_TIM_ARR             66U     /* 67 counts/bit -> 2.5075 MHz */
 #define BISS_CCR_MA              34U     /* MA 占空比 50.7% */
-#define BISS_CCR_SMP             61U     /* 采样点（可在线改 TIM3->CCR1 调试） */
+#define BISS_CCR_SMP             28U     /* 采样点：MA 下降沿在 CNT=34，提前 6 拍
+                                            补偿 DMA 请求->读 IDR 的延迟，使实际
+                                            读取落在下降沿（数据眼中心）。可在线改
+                                            TIM3->CCR1 标定，扫 20~40 取全过窗口中点 */
 #define BISS_TRIG_CCR4           1U      /* TIM1_CH4 比较值：1 或 4249，按示波器相位定 */
 #define BISS_USE_CC4E            0U      /* 0 = 不使能 CH4 引脚输出（PA11 是低边 PWM，安全起见不开） */
 
