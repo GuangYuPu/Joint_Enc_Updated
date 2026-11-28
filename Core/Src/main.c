@@ -33,6 +33,7 @@
 #include "MotionInit.h"
 #include "MCU_Com.h"
 #include "CurrentLoop.h"
+#include "BISS_C.h"
 #include "FlashRW.h"
 #include "usermain.h"
 /* USER CODE END Includes */
@@ -109,6 +110,7 @@ int main(void)
   MX_USART3_UART_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
+	BiSS_Init();
 	ADC_Init_synch();
 	MotorInit();
 	Pgy_Init();
@@ -127,8 +129,8 @@ int main(void)
 		{
 			case 0 :
 			{
-//				printf_DMA( "angle:%f\n",BzCurrent);
-				printf_DMA( "angle:%f,%f\n",BzCurrent,((float)((ENCOD_PLL.ANGLE_ROTOR_MINT_Calib))*360/65535)+BZComp*360);
+				printf_DMA( "angle:%f\n",voltage_power_supply);
+//				printf_DMA( "angle:%f,%f\n",BzCurrent,((float)((ENCOD_PLL.ANGLE_ROTOR_MINT_Calib))*360/65535)+BZComp*360);
 				break;
 			}
 			case 1 :

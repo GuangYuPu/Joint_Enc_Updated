@@ -80,6 +80,7 @@ virtualFolder:
         - path: EncDecode/AmpS.c
         - path: EncDecode/EncCalib.c
         - path: EncDecode/OrthPLL.c
+        - path: EncDecode/BISS_C.c
         - path: EncDecode/FFT.c
       folders: []
     - name: Hardware

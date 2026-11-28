@@ -938,6 +938,11 @@
               <FileType>1</FileType>
               <FilePath>..\EncDecode\OrthPLL.c</FilePath>
             </File>
+            <File>
+              <FileName>BISS_C.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\EncDecode\BISS_C.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

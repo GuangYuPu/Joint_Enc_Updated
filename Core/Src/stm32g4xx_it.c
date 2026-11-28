@@ -34,8 +34,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 /* SW_PWM (PB6) main switch thresholds: ON >= 60V, OFF <= 50V (10V hysteresis) */
-#define SW_PWM_ON_VOLTAGE     60.0f
-#define SW_PWM_OFF_VOLTAGE    50.0f
+#define SW_PWM_ON_VOLTAGE     68.0f
+#define SW_PWM_OFF_VOLTAGE    55.0f
 
 /* USER CODE END PD */
 
@@ -195,9 +195,9 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
-	HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_RESET);
-	User_Communication_Loop();
-	HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_SET);
+	// HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_RESET);
+	// User_Communication_Loop();
+	// HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_SET);
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */
