@@ -1,6 +1,10 @@
 /*ä¸»ä¸­æ–­-ç”¨äºè¿è¡Œç”µæµç¯ç­‰å…³é”®ç¯è·¯*/
 #include "CurrentLoop.h"
 #include "usermain.h"
+#include "Protection.h"
+
+/* P1-2: BiSS Î»ÖÃÊ§Áª¼ÆÊı£¨Á¬Ğø¶àÉÙ¸ö PWM ÖÜÆÚÃ»ÓĞÓĞĞ§Ö¡£© */
+static uint16_t BISS_SLO_MISS = 0;
 
 int16_t Angle = 0;
 int16_t AngleAdd = 121;
@@ -72,7 +76,26 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
         {
             SLO_FLAG = 0;
             ADC_FLAG = 0;
+            BISS_SLO_MISS = 0;
             FOC_RUN();
+        }
+        else if ((motor_status == Running) || (motor_status == CurControl) || (motor_status == VolControl))
+        {
+            /* P1-2: ±àÂëÆ÷Ê§Áª±£»¤£ºÁ¬Ğø 20 ¸ö PWM ÖÜÆÚ(Ô¼ 1ms)Ã»ÓĞĞÂÎ»ÖÃ£¬
+               ÏÈ¹Ø PWM ÔÙ½ø¹ÊÕÏ£¬±ÜÃâÓÃ¾É½Ç¶È/¾ÉÕ¼¿Õ±È¼ÌĞøÅÜ */
+            if (BISS_SLO_MISS < 0xFFFFU)
+            {
+                BISS_SLO_MISS++;
+            }
+            if (BISS_SLO_MISS >= 20U)
+            {
+                PWMRest();
+                motor_status = ERROR;
+            }
+        }
+        else
+        {
+            BISS_SLO_MISS = 0;
         }
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 1);

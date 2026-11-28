@@ -144,7 +144,12 @@ void DMA2_Channel1_IRQHandler(void)
     biss_decode();
     biss_arm();
 
-    SLO_FLAG = 1;
+    /* P1-1: 只有 CRC 通过的帧才算位置有效；CRC 错时不置位，
+       避免 FOC 把旧角度当成新数据继续跑 */
+    if (g_biss.crc_ok != 0U)
+    {
+        SLO_FLAG = 1;
+    }
 
     // if (ADC_FLAG && SLO_FLAG)
     // {
