@@ -5,6 +5,7 @@
 #include "TOP_PLL.h"
 #include "FlashProg.h"
 #include "OrthPLL.h"
+#include "BISS_C.h"
 
 extern uint8_t SLO_FLAG;
 extern uint8_t ADC_FLAG;

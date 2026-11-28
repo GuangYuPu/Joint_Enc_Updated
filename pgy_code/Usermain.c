@@ -43,7 +43,7 @@ void FOC_RUN()
 {
     static uint8_t adc_tick = 0;
     adc_tick++;
-    PLLSpeedCal();
+    PosSpeed_Cal_pgy();
     if (adc_tick >= 20)
     {
         adc_tick = 0;

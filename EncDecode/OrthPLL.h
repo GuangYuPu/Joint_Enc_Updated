@@ -9,11 +9,12 @@ extern "C" {
 #include "stm32g4xx.h"
 #include "foc_utils.h"
 #include "main.h"
+#include "Usermain.h"
 
 //#include "FFT.h"
 
 
-
+void PosSpeed_Cal_pgy(void);
 
 
 typedef struct//À¯œ‡ª∑PI

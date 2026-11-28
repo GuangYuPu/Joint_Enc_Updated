@@ -1,33 +1,33 @@
 /**
-  ******************************************************************************
-  * @file    BISS_C.c
-  * @brief   BiSS-C 单圈位置读取（TIM3 发 MA burst + DMA 采 GPIOC->IDR + 软件解帧）
-  *
-  *  硬件：
-  *    PB5  = TIM3_CH2 (AF2)  -> U187 -> MA+/- -> 编码器
-  *    PC12 = GPIO 输入上拉   <- U188 <- SLO+/- <- 编码器
-  *
-  *  时序（168 MHz）：
-  *    1 bit = 67 counts = 398.8 ns -> 2.5075 MHz
-  *    TIM1_CH4 比较（半个周期处）-> DMA2_Ch3 写 TIM3->CR1 起拍
-  *    即 MA 起拍比下一次 ADC1 触发早 25.3 us
-  *    TIM3_UP -> DMA2_Ch2 写 CR1 序列，第 54 拍由 OPM 硬件停机
-  *    TIM3_CH1 比较 -> DMA2_Ch1 每次搬 GPIOC->IDR（1 拍 1 个样本）
-  *
-  *  说明：本编码器 ACK 段约 10 us（约 26 拍），故 BISS_NCLK = 54。
-  ******************************************************************************
-  */
+ ******************************************************************************
+ * @file    BISS_C.c
+ * @brief   BiSS-C 单圈位置读取（TIM3 发 MA burst + DMA 采 GPIOC->IDR + 软件解帧）
+ *
+ *  硬件：
+ *    PB5  = TIM3_CH2 (AF2)  -> U187 -> MA+/- -> 编码器
+ *    PC12 = GPIO 输入上拉   <- U188 <- SLO+/- <- 编码器
+ *
+ *  时序（168 MHz）：
+ *    1 bit = 67 counts = 398.8 ns -> 2.5075 MHz
+ *    TIM1_CH4 比较（半个周期处）-> DMA2_Ch3 写 TIM3->CR1 起拍
+ *    即 MA 起拍比下一次 ADC1 触发早 25.3 us
+ *    TIM3_UP -> DMA2_Ch2 写 CR1 序列，第 54 拍由 OPM 硬件停机
+ *    TIM3_CH1 比较 -> DMA2_Ch1 每次搬 GPIOC->IDR（1 拍 1 个样本）
+ *
+ *  说明：本编码器 ACK 段约 10 us（约 26 拍），故 BISS_NCLK = 54。
+ ******************************************************************************
+ */
 #include "BISS_C.h"
 
 volatile BISS_T g_biss;
 
 static volatile uint32_t slo_raw[BISS_NCLK] __ALIGNED(4);
-static uint32_t          biss_cr1_seq[BISS_NCLK - 1U] __ALIGNED(4);
-static uint32_t          biss_start_val = TIM_CR1_CEN | TIM_CR1_ARPE;
+static uint32_t biss_cr1_seq[BISS_NCLK - 1U] __ALIGNED(4);
+static uint32_t biss_start_val = TIM_CR1_CEN | TIM_CR1_ARPE;
 
-static DMA_HandleTypeDef hdma_slo;    /* TIM3_CH1 -> GPIOC->IDR */
-static DMA_HandleTypeDef hdma_stop;   /* TIM3_UP  -> TIM3->CR1  */
-static DMA_HandleTypeDef hdma_start;  /* TIM1_CH4 -> TIM3->CR1  */
+static DMA_HandleTypeDef hdma_slo;   /* TIM3_CH1 -> GPIOC->IDR */
+static DMA_HandleTypeDef hdma_stop;  /* TIM3_UP  -> TIM3->CR1  */
+static DMA_HandleTypeDef hdma_start; /* TIM1_CH4 -> TIM3->CR1  */
 
 /* ---------- CRC6：poly 0x43、MSB first、初值 0；末尾补 6 个 0 才是 CRC ---------- */
 static uint8_t crc6_bit(uint8_t crc, uint8_t bit)
@@ -44,17 +44,17 @@ static uint8_t crc6_bit(uint8_t crc, uint8_t bit)
 /* ---------- 每帧武装两个 DMA ---------- */
 static void biss_arm(void)
 {
-    DMA2_Channel1->CCR  &= ~DMA_CCR_EN;
-    DMA2->IFCR           = DMA_IFCR_CGIF1;
-    DMA2_Channel1->CMAR  = (uint32_t)slo_raw;
+    DMA2_Channel1->CCR &= ~DMA_CCR_EN;
+    DMA2->IFCR = DMA_IFCR_CGIF1;
+    DMA2_Channel1->CMAR = (uint32_t)slo_raw;
     DMA2_Channel1->CNDTR = BISS_NCLK;
-    DMA2_Channel1->CCR  |= (DMA_CCR_EN | DMA_CCR_TCIE);
+    DMA2_Channel1->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE);
 
-    DMA2_Channel2->CCR  &= ~DMA_CCR_EN;
-    DMA2->IFCR           = DMA_IFCR_CGIF2;
-    DMA2_Channel2->CMAR  = (uint32_t)biss_cr1_seq;
+    DMA2_Channel2->CCR &= ~DMA_CCR_EN;
+    DMA2->IFCR = DMA_IFCR_CGIF2;
+    DMA2_Channel2->CMAR = (uint32_t)biss_cr1_seq;
     DMA2_Channel2->CNDTR = BISS_NCLK - 1U;
-    DMA2_Channel2->CCR  |= DMA_CCR_EN;
+    DMA2_Channel2->CCR |= DMA_CCR_EN;
 }
 
 /* ---------- 解帧 ---------- */
@@ -79,7 +79,7 @@ static void biss_decode(void)
     /* 找 ACK(0) -> STR(1) 上升沿；之后 s 指向 STR 位 */
     for (i = 0U; (i + 28U) < BISS_NCLK; i++)
     {
-        if ((((slo_raw[i]     >> BISS_SLO_BIT) & 1U) == 0U) &&
+        if ((((slo_raw[i] >> BISS_SLO_BIT) & 1U) == 0U) &&
             (((slo_raw[i + 1U] >> BISS_SLO_BIT) & 1U) == 1U))
         {
             s = i + 1U;
@@ -99,13 +99,13 @@ static void biss_decode(void)
     }
     for (i = 0U; i < 6U; i++)
     {
-        crc = crc6_bit(crc, 0U);          /* 乘 x^6：末尾补 6 个 0 */
+        crc = crc6_bit(crc, 0U); /* 乘 x^6：末尾补 6 个 0 */
     }
-    crc = (~crc) & 0x3FU;                 /* 发送前取反 */
+    crc = (~crc) & 0x3FU; /* 发送前取反 */
 
     /* 接收到的 CRC：s+21 .. s+26 */
     for (i = s + 2U + BISS_POS_BITS + 2U;
-         i <  (s + 2U + BISS_POS_BITS + 2U + BISS_CRCLEN); i++)
+         i < (s + 2U + BISS_POS_BITS + 2U + BISS_CRCLEN); i++)
     {
         crc_rx = (crc_rx << 1) | ((slo_raw[i] >> BISS_SLO_BIT) & 1U);
     }
@@ -122,8 +122,8 @@ static void biss_decode(void)
         pos = (pos << 1) | ((slo_raw[i] >> BISS_SLO_BIT) & 1U);
     }
 
-    g_biss.pos  = pos;
-    g_biss.err  = (uint16_t)((slo_raw[s + 2U + BISS_POS_BITS]      >> BISS_SLO_BIT) & 1U);
+    g_biss.pos = pos;
+    g_biss.err = (uint16_t)((slo_raw[s + 2U + BISS_POS_BITS] >> BISS_SLO_BIT) & 1U);
     g_biss.warn = (uint16_t)((slo_raw[s + 2U + BISS_POS_BITS + 1U] >> BISS_SLO_BIT) & 1U);
 #if (BISS_ERR_ACTIVE_HIGH != 0U)
     g_biss.fault = (uint8_t)(g_biss.err | g_biss.warn);
@@ -138,13 +138,20 @@ void DMA2_Channel1_IRQHandler(void)
 {
     DMA2->IFCR = DMA_IFCR_CGIF1;
 
-    TIM3->CR1 = 0U;          /* 兜底停机 */
+    TIM3->CR1 = 0U; /* 兜底停机 */
     TIM3->CNT = 0U;
 
     biss_decode();
     biss_arm();
 
-    TIM3->CR1 = TIM_CR1_ARPE;   /* CEN=0，等下一次 TIM1_CH4 比较 */
+    SLO_FLAG = 1;
+
+    // if (ADC_FLAG && SLO_FLAG)
+    // {
+    //     FOC_RUN();
+    // }
+
+    TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等下一次 TIM1_CH4 比较 */
 }
 
 /* ---------- 初始化 ---------- */
@@ -159,75 +166,84 @@ void BiSS_Init(void)
     __HAL_RCC_DMA2_CLK_ENABLE();
 
     /* PB5 = TIM3_CH2 = MA（AF2，推挽；板上 R185 10k 下拉，输出可覆盖） */
-    gpio.Pin       = GPIO_PIN_5;
-    gpio.Mode      = GPIO_MODE_AF_PP;
-    gpio.Pull      = GPIO_NOPULL;
-    gpio.Speed     = GPIO_SPEED_FREQ_VERY_HIGH;
+    gpio.Pin = GPIO_PIN_5;
+    gpio.Mode = GPIO_MODE_AF_PP;
+    gpio.Pull = GPIO_NOPULL;
+    gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
     gpio.Alternate = GPIO_AF2_TIM3;
     HAL_GPIO_Init(GPIOB, &gpio);
 
     /* PC12 = SLO 输入（CubeMX 已配，这里再确保一次） */
-    gpio.Pin       = GPIO_PIN_12;
-    gpio.Mode      = GPIO_MODE_INPUT;
-    gpio.Pull      = GPIO_PULLUP;
+    gpio.Pin = GPIO_PIN_12;
+    gpio.Mode = GPIO_MODE_INPUT;
+    gpio.Pull = GPIO_PULLUP;
     gpio.Alternate = 0U;
     HAL_GPIO_Init(GPIOC, &gpio);
 
     /* ---- TIM3：CH2=MA，CH1=采样触发（无引脚） ---- */
-    TIM3->CR1   = 0U;
-    TIM3->SMCR  = 0U;                       /* 不用从机模式：CEN 由 DMA 写入 */
-    TIM3->PSC   = BISS_TIM_PSC;
-    TIM3->ARR   = BISS_TIM_ARR;
-    TIM3->CCR2  = BISS_CCR_MA;
-    TIM3->CCR1  = BISS_CCR_SMP;
-    TIM3->CCMR1 = (6U << 12) | (1U << 11)   /* OC2 = PWM1 + 预装载 */
-                | (6U << 4)  | (1U << 3);   /* OC1 = PWM1 + 预装载 */
-    TIM3->CCER  = TIM_CCER_CC2E | TIM_CCER_CC1E;
-    TIM3->EGR   = TIM_EGR_UG;               /* 载入 PSC/ARR/CCR */
-    TIM3->SR    = 0U;
-    TIM3->DIER  = TIM_DIER_UDE | TIM_DIER_CC1DE;
+    TIM3->CR1 = 0U;
+    TIM3->SMCR = 0U; /* 不用从机模式：CEN 由 DMA 写入 */
+    TIM3->PSC = BISS_TIM_PSC;
+    TIM3->ARR = BISS_TIM_ARR;
+    TIM3->CCR2 = BISS_CCR_MA;
+    TIM3->CCR1 = BISS_CCR_SMP;
+    TIM3->CCMR1 = (6U << 12) | (1U << 11)  /* OC2 = PWM1 + 预装载 */
+                  | (6U << 4) | (1U << 3); /* OC1 = PWM1 + 预装载 */
+    TIM3->CCER = TIM_CCER_CC2E | TIM_CCER_CC1E;
+    TIM3->EGR = TIM_EGR_UG; /* 载入 PSC/ARR/CCR */
+    TIM3->SR = 0U;
+    TIM3->DIER = TIM_DIER_UDE | TIM_DIER_CC1DE;
 
     /* ---- DMA2_Ch1：TIM3_CH1 -> GPIOC->IDR ---- */
-    hdma_slo.Instance                 = DMA2_Channel1;
-    hdma_slo.Init.Request             = DMA_REQUEST_TIM3_CH1;
-    hdma_slo.Init.Direction           = DMA_PERIPH_TO_MEMORY;
-    hdma_slo.Init.PeriphInc           = DMA_PINC_DISABLE;
-    hdma_slo.Init.MemInc              = DMA_MINC_ENABLE;
+    hdma_slo.Instance = DMA2_Channel1;
+    hdma_slo.Init.Request = DMA_REQUEST_TIM3_CH1;
+    hdma_slo.Init.Direction = DMA_PERIPH_TO_MEMORY;
+    hdma_slo.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_slo.Init.MemInc = DMA_MINC_ENABLE;
     hdma_slo.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
-    hdma_slo.Init.MemDataAlignment    = DMA_MDATAALIGN_WORD;
-    hdma_slo.Init.Mode                = DMA_NORMAL;
-    hdma_slo.Init.Priority            = DMA_PRIORITY_VERY_HIGH;
-    if (HAL_DMA_Init(&hdma_slo) != HAL_OK) { Error_Handler(); }
-    DMA2_Channel1->CPAR = (uint32_t)&GPIOC->IDR;   /* HAL 不会设，必须手写 */
+    hdma_slo.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
+    hdma_slo.Init.Mode = DMA_NORMAL;
+    hdma_slo.Init.Priority = DMA_PRIORITY_VERY_HIGH;
+    if (HAL_DMA_Init(&hdma_slo) != HAL_OK)
+    {
+        Error_Handler();
+    }
+    DMA2_Channel1->CPAR = (uint32_t)&GPIOC->IDR; /* HAL 不会设，必须手写 */
 
     /* ---- DMA2_Ch2：TIM3_UP -> TIM3->CR1 ---- */
-    hdma_stop.Instance                 = DMA2_Channel2;
-    hdma_stop.Init.Request             = DMA_REQUEST_TIM3_UP;
-    hdma_stop.Init.Direction           = DMA_MEMORY_TO_PERIPH;
-    hdma_stop.Init.PeriphInc           = DMA_PINC_DISABLE;
-    hdma_stop.Init.MemInc              = DMA_MINC_ENABLE;
+    hdma_stop.Instance = DMA2_Channel2;
+    hdma_stop.Init.Request = DMA_REQUEST_TIM3_UP;
+    hdma_stop.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hdma_stop.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_stop.Init.MemInc = DMA_MINC_ENABLE;
     hdma_stop.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
-    hdma_stop.Init.MemDataAlignment    = DMA_MDATAALIGN_WORD;
-    hdma_stop.Init.Mode                = DMA_NORMAL;
-    hdma_stop.Init.Priority            = DMA_PRIORITY_VERY_HIGH;
-    if (HAL_DMA_Init(&hdma_stop) != HAL_OK) { Error_Handler(); }
+    hdma_stop.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
+    hdma_stop.Init.Mode = DMA_NORMAL;
+    hdma_stop.Init.Priority = DMA_PRIORITY_VERY_HIGH;
+    if (HAL_DMA_Init(&hdma_stop) != HAL_OK)
+    {
+        Error_Handler();
+    }
     DMA2_Channel2->CPAR = (uint32_t)&TIM3->CR1;
 
     /* ---- DMA2_Ch3：TIM1_CH4 -> TIM3->CR1（写 CEN 起拍），循环 1 次 ---- */
-    hdma_start.Instance                 = DMA2_Channel3;
-    hdma_start.Init.Request             = DMA_REQUEST_TIM1_CH4;
-    hdma_start.Init.Direction           = DMA_MEMORY_TO_PERIPH;
-    hdma_start.Init.PeriphInc           = DMA_PINC_DISABLE;
-    hdma_start.Init.MemInc              = DMA_MINC_DISABLE;
+    hdma_start.Instance = DMA2_Channel3;
+    hdma_start.Init.Request = DMA_REQUEST_TIM1_CH4;
+    hdma_start.Init.Direction = DMA_MEMORY_TO_PERIPH;
+    hdma_start.Init.PeriphInc = DMA_PINC_DISABLE;
+    hdma_start.Init.MemInc = DMA_MINC_DISABLE;
     hdma_start.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
-    hdma_start.Init.MemDataAlignment    = DMA_MDATAALIGN_WORD;
-    hdma_start.Init.Mode                = DMA_CIRCULAR;
-    hdma_start.Init.Priority            = DMA_PRIORITY_VERY_HIGH;
-    if (HAL_DMA_Init(&hdma_start) != HAL_OK) { Error_Handler(); }
-    DMA2_Channel3->CPAR  = (uint32_t)&TIM3->CR1;
-    DMA2_Channel3->CMAR  = (uint32_t)&biss_start_val;
+    hdma_start.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
+    hdma_start.Init.Mode = DMA_CIRCULAR;
+    hdma_start.Init.Priority = DMA_PRIORITY_VERY_HIGH;
+    if (HAL_DMA_Init(&hdma_start) != HAL_OK)
+    {
+        Error_Handler();
+    }
+    DMA2_Channel3->CPAR = (uint32_t)&TIM3->CR1;
+    DMA2_Channel3->CMAR = (uint32_t)&biss_start_val;
     DMA2_Channel3->CNDTR = 1U;
-    DMA2_Channel3->CCR  |= DMA_CCR_EN;
+    DMA2_Channel3->CCR |= DMA_CCR_EN;
 
     /* ---- CR1 序列：前 N-2 次继续跑，最后一次置 OPM，第 54 拍硬件停机 ---- */
     for (i = 0U; i < (BISS_NCLK - 2U); i++)
@@ -236,29 +252,32 @@ void BiSS_Init(void)
     }
     biss_cr1_seq[BISS_NCLK - 2U] = TIM_CR1_CEN | TIM_CR1_ARPE | TIM_CR1_OPM;
 
-    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 2U, 0U);   /* 低于 ADC(DMA1_Ch1, 0) */
+    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 2U, 0U); /* 低于 ADC(DMA1_Ch1, 0) */
     HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
 
-    g_biss.pos      = 0U;
-    g_biss.crc_ok   = 0U;
-    g_biss.fault    = 1U;
+    g_biss.pos = 0U;
+    g_biss.crc_ok = 0U;
+    g_biss.fault = 1U;
 
     biss_arm();
-    TIM3->CR1 = TIM_CR1_ARPE;            /* CEN=0，等第一次 CH4 比较 */
+    TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等第一次 CH4 比较 */
 
     /* ---- 最后才接上 TIM1_CH4 比较触发 ---- */
-    TIM1->CCR4   = BISS_TRIG_CCR4;
-    TIM1->CCMR2 |= (6U << 12) | (1U << 11);   /* OC4 = PWM1 + 预装载 */
-    TIM1->DIER  |= TIM_DIER_CC4DE;            /* CC4 事件 -> DMA 请求 */
+    TIM1->CCR4 = BISS_TRIG_CCR4;
+    TIM1->CCMR2 |= (6U << 12) | (1U << 11); /* OC4 = PWM1 + 预装载 */
+    TIM1->DIER |= TIM_DIER_CC4DE;           /* CC4 事件 -> DMA 请求 */
 #if (BISS_USE_CC4E != 0U)
-    TIM1->CCER  |= TIM_CCER_CC4E;             /* 默认不开：PA11 是 U 相低边 CH1N */
+    TIM1->CCER |= TIM_CCER_CC4E; /* 默认不开：PA11 是 U 相低边 CH1N */
 #endif
 }
 
 /* ---------- 对外接口（主循环调用） ---------- */
 uint8_t BiSS_Get(BISS_T *out)
 {
-    if (out == 0) { return 0U; }
+    if (out == 0)
+    {
+        return 0U;
+    }
     __disable_irq();
     *out = g_biss;
     __enable_irq();
@@ -273,7 +292,10 @@ uint16_t BiSS_GetAngle16(void)
 void BiSS_DumpFrame(char *s)
 {
     uint32_t i;
-    if (s == 0) { return; }
+    if (s == 0)
+    {
+        return;
+    }
     for (i = 0U; i < BISS_NCLK; i++)
     {
         s[i] = (((slo_raw[i] >> BISS_SLO_BIT) & 1U) != 0U) ? '1' : '0';

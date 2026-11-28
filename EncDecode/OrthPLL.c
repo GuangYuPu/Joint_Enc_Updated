@@ -188,7 +188,34 @@ void PLLSpeedCal(void)
 	
 }
 
+void PLLSpeedCal_pgy(void)
+{
+	ENCOD_PLL.vari_s =  ( ENCOD_PLL.ANGLE_ROTOR_MINT_Calib - ENCOD_PLL.ANGLE_ROTOR_MINT_Calib_OLD);
+	if(abs(ENCOD_PLL.vari_s) > 32768)
+	{
+		if(ENCOD_PLL.vari_s>0)
+		{
+			ENCOD_PLL.vari_s = -(65536%ENCOD_PLL.vari_s);
+		}
+		else
+		{
+			ENCOD_PLL.vari_s = (65536%ENCOD_PLL.vari_s);
+		}
+	}
+	SPD = ENCOD_PLL.vari_s*0.3051804379339284351873045f*0.07142857f; // 20e3 / 65535 * (1/p)
+	
+	
+	ENCOD_PLL.SPEED_ROTOR_FILT = ENCOD_PLL.SPEED_ROTOR_FILT * 0.5f + SPD * 0.5f;
+	ENCOD_PLL.ANGLE_ROTOR_MINT_Calib_OLD = ENCOD_PLL.ANGLE_ROTOR_MINT_Calib;
+	
+}
 
+void PosSpeed_Cal_pgy(void)
+{
+	ENCOD_PLL.ANGLE_ROTOR_MINT_Calib = BiSS_GetAngle16();
+	ENCOD_PLL.ANGLE_ROTOR_INT = ((ENCOD_PLL.ANGLE_ROTOR_MINT_Calib - ENCOD_PLL.ANGLE_ROTOR_MINT_Shift));
+	PLLSpeedCal_pgy();
+}
 
 
 

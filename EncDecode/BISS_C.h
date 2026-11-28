@@ -14,6 +14,7 @@ extern "C" {
 #endif
 
 #include "main.h"
+#include "Usermain.h"
 
 /* ===== 协议参数（供应商 2026-11-27 确认） ===== */
 #define BISS_POS_BITS            17U     /* 单圈位置位数 */

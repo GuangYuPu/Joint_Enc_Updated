@@ -44,15 +44,14 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
     {
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);
-    
+
         /*******获取相电流值*******/
 
         M1.phA = ADC_HIGH[0];
         M1.phC = ADC_HIGH[1];
-        PhasecurrentM1.a = -(M1.phA - M1.offset_ia) * M1.gain_a;
+        PhasecurrentM1.a = (M1.phA - M1.offset_ia) * M1.gain_a;
         PhasecurrentM1.c = (M1.phC - M1.offset_ic) * M1.gain_c;
         PhasecurrentM1.b = -PhasecurrentM1.a - PhasecurrentM1.c;
-
 
         M0.phA = ADC_HIGH[2];
         M0.phC = ADC_HIGH[3];
@@ -63,14 +62,16 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 
         /* 2026-11: sin/cos encoder replaced by BiSS-C; angle from BISS_C.c */
 
-        DelayPosRead();
+        // DelayPosRead();
 
-        MultiCal();
+        // MultiCal();
 
         ADC_FLAG = 1;
 
-        if(ADC_FLAG && SLO_FLAG)
+        if (ADC_FLAG && SLO_FLAG)
         {
+            SLO_FLAG = 0;
+            ADC_FLAG = 0;
             FOC_RUN();
         }
 

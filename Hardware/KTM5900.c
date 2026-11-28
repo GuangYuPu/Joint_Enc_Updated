@@ -42,7 +42,7 @@ uint8_t CRC8Table[256]={
 void KTM58_SPI_TransmitReceive(uint8_t* ptxdata, uint8_t* prxdata, uint16_t size)
 {
   HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-  HAL_SPI_TransmitReceive(&hspi3, ptxdata, prxdata, size, 0xFFFF);
+  // HAL_SPI_TransmitReceive(&hspi3, ptxdata, prxdata, size, 0xFFFF);
   HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_SET);
 }
 
