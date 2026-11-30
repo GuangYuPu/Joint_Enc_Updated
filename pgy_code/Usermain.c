@@ -112,176 +112,176 @@ void Pgy_MainLoop()
 void FOC_RUN()
 {
     static uint8_t adc_tick = 0;
-    g_foc_cnt++;
     adc_tick++;
-//     PosSpeed_Cal_pgy();
-//     if (adc_tick >= 20)
-//     {
-//         adc_tick = 0;
+    PosSpeed_Cal_pgy();
+    if (adc_tick >= 20)
+    {
+        adc_tick = 0;
 
-//         OUTSIDELOOP();
-//     }
+        OUTSIDELOOP();
+    }
 
-//     if (ADCCalibDone)
-//     {
-//         ACCurrentProt(&M0, &PhasecurrentM0);
-//         ACCurrentProt(&M1, &PhasecurrentM1);
-//         CurrentOverLoadProt();
-//     }
+    if (ADCCalibDone)
+    {
+        ACCurrentProt(&M0, &PhasecurrentM0);
+        ACCurrentProt(&M1, &PhasecurrentM1);
+        CurrentOverLoadProt();
+    }
 
-//     if (M0.controller == Type_FPVc || M0.controller == Type_torque)
-//     {
-//         M0.PID_q.ref = ClimbingTorq(TorqueRefClimbing);
-//         M1.PID_q.ref = M0.PID_q.ref;
-//     }
+    if (M0.controller == Type_FPVc || M0.controller == Type_torque)
+    {
+        M0.PID_q.ref = ClimbingTorq(TorqueRefClimbing);
+        M1.PID_q.ref = M0.PID_q.ref;
+    }
 
-//     /*******»ñÈ¡ÏàµçÁ÷Öµ*******/
-//     /*******µç»úÔËÐÐ×´Ì¬ÇÐ»»*******/
+    /*******»ñÈ¡ÏàµçÁ÷Öµ*******/
+    /*******µç»úÔËÐÐ×´Ì¬ÇÐ»»*******/
 
-//     switch (motor_status)
-//     {
-//     case Standby: {
-//         PWMRest();
-//         break;
-//     }
-//     case ADCOfst: {
-//         Current_calibrateOffsets(&M0, &M1);
-//         break;
-//     }
-//     case PrePos: {
-//         break;
-//     }
-//     case VolControl: {
-//         /**********µçÑ¹¿ª»·²âÊÔ*******/
+    switch (motor_status)
+    {
+    case Standby: {
+        PWMRest();
+        break;
+    }
+    case ADCOfst: {
+        Current_calibrateOffsets(&M0, &M1);
+        break;
+    }
+    case PrePos: {
+        break;
+    }
+    case VolControl: {
+        /**********µçÑ¹¿ª»·²âÊÔ*******/
 
-//         PWMSet();
-// //        voltage_power_supply = 72.0f;
-// //        Angle += AngleAdd;
+        PWMSet();
+//        voltage_power_supply = 72.0f;
+//        Angle += AngleAdd;
 
-// //        M0.electrical_angle_int = Angle;
-// //        getFOCCurrents(&M0, M0.electrical_angle_int);
-// //        setPhaseVoltage(&M0, testUq, testUd, Angle);
+//        M0.electrical_angle_int = Angle;
+//        getFOCCurrents(&M0, M0.electrical_angle_int);
+//        setPhaseVoltage(&M0, testUq, testUd, Angle);
 
-// //        M1.electrical_angle_int = Angle;
-// //        getFOCCurrents(&M1, M1.electrical_angle_int);
-// //        setPhaseVoltage(&M1, testUq, testUd, Angle);
+//        M1.electrical_angle_int = Angle;
+//        getFOCCurrents(&M1, M1.electrical_angle_int);
+//        setPhaseVoltage(&M1, testUq, testUd, Angle);
 
-// #if (FOC_TEST_MODE != 0)
-//         /* 每拍都执行：PWMSet() 会用 pwm_state 把 CCER 恢复回来，单次执行会被覆盖 */
-// #if (FOC_TEST_MODE == 1)
-//         /* 实验A：关掉三路低边输出 */
-//         TIM1->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
-//         TIM8->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
-// #elif (FOC_TEST_MODE == 2)
-//         /* 实验B：关掉三路高边输出 */
-//         TIM1->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
-//         TIM8->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
-// #elif (FOC_TEST_MODE == 3)
-//         /* 实验C：反转低边输出极性（CCxNP） */
-//         TIM1->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
-//         TIM8->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
-// #endif
-// #endif
+#if (FOC_TEST_MODE != 0)
+        /* 每拍都执行：PWMSet() 会用 pwm_state 把 CCER 恢复回来，单次执行会被覆盖 */
+#if (FOC_TEST_MODE == 1)
+        /* 实验A：关掉三路低边输出 */
+        TIM1->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
+        TIM8->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
+#elif (FOC_TEST_MODE == 2)
+        /* 实验B：关掉三路高边输出 */
+        TIM1->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
+        TIM8->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
+#elif (FOC_TEST_MODE == 3)
+        /* 实验C：反转低边输出极性（CCxNP） */
+        TIM1->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
+        TIM8->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
+#endif
+#endif
 
-//        TIM1->CCR1 = duty_u;
-//        TIM1->CCR2 = duty_v;
-//        TIM1->CCR3 = duty_w;
+       TIM1->CCR1 = duty_u;
+       TIM1->CCR2 = duty_v;
+       TIM1->CCR3 = duty_w;
 
-//        TIM8->CCR1 = duty_a;
-//        TIM8->CCR2 = duty_b;
-//        TIM8->CCR3 = duty_c;
+       TIM8->CCR1 = duty_a;
+       TIM8->CCR2 = duty_b;
+       TIM8->CCR3 = duty_c;
 
-//         /**********µçÑ¹¿ª»·²âÊÔ*******/
+        /**********µçÑ¹¿ª»·²âÊÔ*******/
 
-//         break;
-//     }
-//     case CurControl: {
-//         PWMSet();
+        break;
+    }
+    case CurControl: {
+        PWMSet();
 
-//         voltage_power_supply = 48.0f;
+        voltage_power_supply = 48.0f;
 
-//         Angle += AngleAdd;
+        Angle += AngleAdd;
 
-//         M0.enable = 1;
-//         M0.electrical_angle_int = Angle;
+        M0.enable = 1;
+        M0.electrical_angle_int = Angle;
 
-//         M0.PID_q.ref = 0.0f;
+        M0.PID_q.ref = 0.0f;
 
-//         M0.PID_d.ref = IDrag;
-//         loopFOC(&M0);
+        M0.PID_d.ref = IDrag;
+        loopFOC(&M0);
 
-//         M1.enable = 1;
-//         M1.electrical_angle_int = Angle;
+        M1.enable = 1;
+        M1.electrical_angle_int = Angle;
 
-//         M1.PID_q.ref = 0.0f;
+        M1.PID_q.ref = 0.0f;
 
-//         M1.PID_d.ref = IDrag;
-//         loopFOC(&M1);
+        M1.PID_d.ref = IDrag;
+        loopFOC(&M1);
 
-//         /**********µçÑ¹¿ª»·²âÊÔ*******/
+        /**********µçÑ¹¿ª»·²âÊÔ*******/
 
-//         break;
-//     }
-//     case Running: {
+        break;
+    }
+    case Running: {
 
-//         /**********µçÑ¹¿ª»·²âÊÔ*******/
-//         PWMSet();
-//         //            voltage_power_supply = 48.0f;
-//         M0.enable = 1;
-//         M0.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
+        /**********µçÑ¹¿ª»·²âÊÔ*******/
+        PWMSet();
+        //            voltage_power_supply = 48.0f;
+        M0.enable = 1;
+        M0.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
 
-//         M0.PID_d.ref = 0.0f;
+        M0.PID_d.ref = 0.0f;
 
-//         loopFOC(&M0);
+        loopFOC(&M0);
 
-//         M1.enable = 1;
-//         M1.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
+        M1.enable = 1;
+        M1.electrical_angle_int = ENCOD_PLL.ANGLE_ROTOR_INT;
 
-//         M1.PID_d.ref = 0.0f;
+        M1.PID_d.ref = 0.0f;
 
-//         loopFOC(&M1);
+        loopFOC(&M1);
 
-//         /**********µçÑ¹¿ª»·²âÊÔ*******/
+        /**********µçÑ¹¿ª»·²âÊÔ*******/
 
-//         break;
-//     }
-//     case ZeroPos: {
-//         PWMRest();
-//         break;
-//     }
-//     case ERROR: {
+        break;
+    }
+    case ZeroPos: {
+        PWMRest();
+        break;
+    }
+    case ERROR: {
 
-//         PWMRest();
-//         break;
-//     }
-//     case StillStandby: {
-//         M0.PID_d.integral_prev = 0;
-//         M0.PID_q.integral_prev = 0;
-//         M0.PID_vel.integral_prev = 0;
+        PWMRest();
+        break;
+    }
+    case StillStandby: {
+        M0.PID_d.integral_prev = 0;
+        M0.PID_q.integral_prev = 0;
+        M0.PID_vel.integral_prev = 0;
 
-//         M1.PID_d.integral_prev = 0;
-//         M1.PID_q.integral_prev = 0;
-//         M1.PID_vel.integral_prev = 0;
+        M1.PID_d.integral_prev = 0;
+        M1.PID_q.integral_prev = 0;
+        M1.PID_vel.integral_prev = 0;
 
-//         TIM1->CCR1 = 0;
-//         TIM1->CCR2 = 0;
-//         TIM1->CCR3 = 0;
+        TIM1->CCR1 = 0;
+        TIM1->CCR2 = 0;
+        TIM1->CCR3 = 0;
 
-//         TIM8->CCR1 = 0;
-//         TIM8->CCR2 = 0;
-//         TIM8->CCR3 = 0;
-//         break;
-//     }
-//     case RelxStandby: {
-//         M0.PID_d.integral_prev = 0;
-//         M0.PID_q.integral_prev = 0;
-//         M0.PID_vel.integral_prev = 0;
+        TIM8->CCR1 = 0;
+        TIM8->CCR2 = 0;
+        TIM8->CCR3 = 0;
+        break;
+    }
+    case RelxStandby: {
+        M0.PID_d.integral_prev = 0;
+        M0.PID_q.integral_prev = 0;
+        M0.PID_vel.integral_prev = 0;
 
-//         M1.PID_d.integral_prev = 0;
-//         M1.PID_q.integral_prev = 0;
-//         M1.PID_vel.integral_prev = 0;
-//         PWMRest();
-//         break;
-//     }
-//     }
+        M1.PID_d.integral_prev = 0;
+        M1.PID_q.integral_prev = 0;
+        M1.PID_vel.integral_prev = 0;
+        PWMRest();
+        break;
+    }
+    }
+    g_foc_cnt++;
 }
