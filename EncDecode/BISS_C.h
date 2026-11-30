@@ -26,9 +26,10 @@ extern "C" {
 #define BISS_TIM_PSC             0U
 #define BISS_TIM_ARR             66U     /* 67 counts/bit -> 2.5075 MHz */
 #define BISS_CCR_MA              34U     /* MA 占空比 50.7% */
-#define BISS_CCR_SMP             9U      /* 采样点：实测 DMA 读延迟约 25 拍，
-                                            CCR1=9 时实际读在 CNT≈34（MA 下降沿/眼中心），
-                                            CRC 错误率最低（约 0.05%）。换板需重新扫 CCR1 标定 */
+#define BISS_CCR_SMP             28U     /* 采样点：软件起拍下实测 DMA 读延迟约 6 拍，
+                                            CCR1=28 时实际读在 CNT≈34（MA 下降沿/眼中心）。
+                                            注：硬件起拍时该值为 9（延迟约 25 拍），
+                                            起拍方式变了必须重新扫 CCR1 标定。 */
 #define BISS_TRIG_CCR4           4250U   /* TIM1_CH4 比较值 = ARR：中心对齐下每周期只匹配一次 */
                                             /* 取 1..4249 会上下行各匹配一次 -> 帧被 2 倍频触发 */
                                             /* 起拍在周期中点，帧在下一个 ADC 前约 3.8us 结束 */
