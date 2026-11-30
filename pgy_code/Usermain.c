@@ -13,6 +13,54 @@
 uint8_t SLO_FLAG = 0;
 uint8_t ADC_FLAG = 0;
 
+/* ================= 位置采集频率监视 =================
+ * FREQ_FLAG = 0 : 位置采集频率接近 20 kHz（本系统标称 19.76 kHz）
+ * FREQ_FLAG = 1 : 其它情况（定时器没跑 / 编码器无帧 / 频率异常）
+ * 用 HAL_GetTick() 计算真实时间窗，窗口约 10 ms，测量误差 < 1%
+ *=================================================== */
+#define POS_FREQ_MIN_HZ   19000U    /* 允许下限 */
+#define POS_FREQ_MAX_HZ   20500U    /* 允许上限 */
+#define POS_FREQ_WIN_MS   10U       /* 统计窗口（ms） */
+
+volatile uint8_t  FREQ_FLAG     = 1;
+volatile uint32_t g_pos_freq_hz = 0;   /* 位置采集（BiSS 解帧）实测频率 */
+volatile uint32_t g_foc_freq_hz = 0;   /* FOC_RUN 实测调用频率 */
+volatile uint32_t g_foc_cnt     = 0;   /* FOC_RUN 调用计数 */
+
+/* 每 1 ms 在 SysTick（Pgy_Slow_Loop）里调用一次 */
+void PosFreq_Monitor(void)
+{
+    static uint32_t last_ms  = 0;
+    static uint32_t last_enc = 0;
+    static uint32_t last_foc = 0;
+    uint32_t now_ms = HAL_GetTick();
+    uint32_t dt     = now_ms - last_ms;
+    uint32_t d_enc, d_foc;
+
+    if (dt < POS_FREQ_WIN_MS)
+    {
+        return;
+    }
+    last_ms = now_ms;
+
+    d_enc = g_biss.frame_cnt - last_enc;
+    d_foc = g_foc_cnt         - last_foc;
+    last_enc = g_biss.frame_cnt;
+    last_foc = g_foc_cnt;
+
+    g_pos_freq_hz = (d_enc * 1000U) / dt;
+    g_foc_freq_hz = (d_foc * 1000U) / dt;
+
+    if ((g_pos_freq_hz >= POS_FREQ_MIN_HZ) && (g_pos_freq_hz <= POS_FREQ_MAX_HZ))
+    {
+        FREQ_FLAG = 0U;
+    }
+    else
+    {
+        FREQ_FLAG = 1U;
+    }
+}
+
 uint16_t duty_a = 0;
 uint16_t duty_b = 0;
 uint16_t duty_c = 0;
@@ -40,6 +88,7 @@ void Pgy_Fast_Loop()
 
 void Pgy_Slow_Loop()
 {
+    PosFreq_Monitor();
     // global_time += 1e-3;
     // User_Communication_Loop();
     Axis_Pos_Comp_Loop(ENCOD_PLL.SPEED_ROTOR_FILT * 69.08, 1089, ENCOD_PLL.ANGLE_ROTOR_MINT_END, 1e-3);
@@ -59,6 +108,7 @@ void Pgy_MainLoop()
 void FOC_RUN()
 {
     static uint8_t adc_tick = 0;
+    g_foc_cnt++;
     adc_tick++;
     PosSpeed_Cal_pgy();
     if (adc_tick >= 20)

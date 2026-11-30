@@ -17,6 +17,12 @@ void Pgy_MainLoop();
 
 void FOC_RUN();
 
+/* 位置采集频率监视（见 Usermain.c） */
+extern volatile uint8_t  FREQ_FLAG;      /* 0 = 接近 20 kHz */
+extern volatile uint32_t g_pos_freq_hz;  /* BiSS 解帧实测频率 */
+extern volatile uint32_t g_foc_freq_hz;  /* FOC 实测频率 */
+void PosFreq_Monitor(void);
+
 extern uint16_t duty_a;
 extern uint16_t duty_b;
 extern uint16_t duty_c;
