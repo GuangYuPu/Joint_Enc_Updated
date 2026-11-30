@@ -42,10 +42,16 @@ float Filt3;
 float Filt4;
 /*****测试用代码*****/
 
+/* FOC 中断耗时测量（DWT，168MHz -> 1us=168 clocks） */
+volatile uint32_t g_isr_cycles = 0;
+volatile uint32_t g_isr_cycles_max = 0;
+
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
     if (hadc->Instance == ADC1)
     {
+        BiSS_Start();   /* software start of BiSS frame */
+        uint32_t isr_t0 = DWT->CYCCNT;
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);
 
@@ -97,6 +103,12 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
         else
         {
             BISS_SLO_MISS = 0;
+        }
+
+        g_isr_cycles = DWT->CYCCNT - isr_t0;
+        if (g_isr_cycles > g_isr_cycles_max)
+        {
+            g_isr_cycles_max = g_isr_cycles;
         }
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 1);

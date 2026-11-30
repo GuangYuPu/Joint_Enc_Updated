@@ -59,6 +59,15 @@ static void biss_arm(void)
     DMA2_Channel2->CCR |= DMA_CCR_EN;
 }
 
+/* ---------- software start: called at the beginning of ADC ISR ---------- */
+void BiSS_Start(void)
+{
+    TIM3->CR1 = 0U;                  /* force stop (clear CEN / OPM) */
+    TIM3->CNT = 0U;
+    biss_arm();                      /* arm Ch1 (samples) + Ch2 (stop seq) */
+    TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
+}
+
 /* ---------- 解帧 ---------- */
 static void biss_decode(void)
 {
@@ -174,6 +183,11 @@ void BiSS_Init(void)
     GPIO_InitTypeDef gpio = {0};
     uint32_t i;
 
+    /* 使能 DWT 周期计数器，用于测量 FOC 中断耗时 */
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0U;
+    DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
+
     __HAL_RCC_GPIOB_CLK_ENABLE();
     __HAL_RCC_GPIOC_CLK_ENABLE();
     __HAL_RCC_TIM3_CLK_ENABLE();
@@ -257,7 +271,7 @@ void BiSS_Init(void)
     DMA2_Channel3->CPAR = (uint32_t)&TIM3->CR1;
     DMA2_Channel3->CMAR = (uint32_t)&biss_start_val;
     DMA2_Channel3->CNDTR = 1U;
-    DMA2_Channel3->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE); /* TCIE: 统计起拍次数 */
+    /* DMA2_Ch3 start path disabled (software start now) */
 
     /* ---- CR1 序列：前 N-2 次继续跑，最后一次置 OPM，第 54 拍硬件停机 ---- */
     for (i = 0U; i < (BISS_NCLK - 2U); i++)
@@ -283,7 +297,7 @@ void BiSS_Init(void)
     /* ---- 最后才接上 TIM1_CH4 比较触发 ---- */
     TIM1->CCR4 = BISS_TRIG_CCR4;
     TIM1->CCMR2 |= (6U << 12) | (1U << 11); /* OC4 = PWM1 + 预装载 */
-    TIM1->DIER |= TIM_DIER_CC4DE;           /* CC4 事件 -> DMA 请求 */
+    /* hardware start disabled: BiSS_Start() is called from ADC ISR */
 #if (BISS_USE_CC4E != 0U)
     TIM1->CCER |= TIM_CCER_CC4E; /* 默认不开：PA11 是 U 相低边 CH1N */
 #endif

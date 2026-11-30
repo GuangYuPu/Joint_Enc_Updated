@@ -54,6 +54,7 @@ typedef struct
 extern volatile BISS_T g_biss;
 
 void     BiSS_Init(void);                 /* 在 MotorInit() 之前调用 */
+void     BiSS_Start(void);                /* software start, call at ADC ISR entry */
 uint8_t  BiSS_Get(BISS_T *out);           /* 主循环取一份快照，返回 crc_ok */
 uint16_t BiSS_GetAngle16(void);           /* 17 bit -> 16 bit */
 void     BiSS_DumpFrame(char *s);         /* 调试：BISS_NCLK 位 '0'/'1'，s 至少 NCLK+1 字节 */
