@@ -77,7 +77,7 @@ static void biss_decode(void)
     uint32_t crc_rx = 0U;
     uint32_t pos = 0U;
 
-    g_biss.frame_cnt++;
+    // g_biss.frame_cnt++;
     g_biss.crc_ok = 0U;
 
     /* 54 个样本必须全齐 */
@@ -166,6 +166,7 @@ void DMA2_Channel1_IRQHandler(void)
        避免 FOC 把旧角度当成新数据继续跑 */
     if (g_biss.crc_ok != 0U)
     {
+        g_biss.frame_cnt++;
         SLO_FLAG = 1;
     }
 
