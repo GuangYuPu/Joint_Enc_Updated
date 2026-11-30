@@ -266,7 +266,9 @@ void BiSS_Init(void)
     }
     biss_cr1_seq[BISS_NCLK - 2U] = TIM_CR1_CEN | TIM_CR1_ARPE | TIM_CR1_OPM;
 
-    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 2U, 0U); /* 低于 ADC(DMA1_Ch1, 0) */
+    /* 运行期再设一次，防止 CubeMX 重新生成 dma.c 时被改回 0 */
+    HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U);   /* FOC 让出最高优先级 */
+    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 0U, 0U);   /* BiSS 解码/重装可抢占 FOC */
     HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
     HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 3U, 0U); /* 仅统计起拍次数 */
     HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
