@@ -13,7 +13,7 @@
  *    即 MA 起拍比下一次 ADC1 触发早 25.3 us
  *    TIM3_UP -> DMA2_Ch2 写 CR1 序列，第 54 拍由 OPM 硬件停机
  *    TIM3_CH1 比较 -> DMA2_Ch1 每次搬 GPIOC->IDR（1 拍 1 个样本）
- *    MA 下降沿在 CNT=34；CH1 比较点 CCR1=28，提前 6 拍补偿 DMA 读延迟，
+ *    MA 下降沿在 CNT=34；CH1 比较点 CCR1=9，提前约 25 拍补偿 DMA 读延迟，
  *    使实际读到 IDR 的时刻正好落在 MA 下降沿（= 数据眼中心，两侧各约半拍余量）
  *
  *  说明：本编码器 ACK 段约 10 us（约 26 拍），故 BISS_NCLK = 54。
@@ -136,6 +136,13 @@ static void biss_decode(void)
 }
 
 /* ---------- 采样完成中断：解帧 + 重新武装 ---------- */
+/* ---------- 起拍计数：TIM1_CH4 -> DMA2_Ch3 完成一次 = 起拍一次 ---------- */
+void DMA2_Channel3_IRQHandler(void)
+{
+    DMA2->IFCR = DMA_IFCR_CGIF3;
+    g_biss.trig_cnt++;
+}
+
 void DMA2_Channel1_IRQHandler(void)
 {
     DMA2->IFCR = DMA_IFCR_CGIF1;
@@ -250,7 +257,7 @@ void BiSS_Init(void)
     DMA2_Channel3->CPAR = (uint32_t)&TIM3->CR1;
     DMA2_Channel3->CMAR = (uint32_t)&biss_start_val;
     DMA2_Channel3->CNDTR = 1U;
-    DMA2_Channel3->CCR |= DMA_CCR_EN;
+    DMA2_Channel3->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE); /* TCIE: 统计起拍次数 */
 
     /* ---- CR1 序列：前 N-2 次继续跑，最后一次置 OPM，第 54 拍硬件停机 ---- */
     for (i = 0U; i < (BISS_NCLK - 2U); i++)
@@ -261,6 +268,8 @@ void BiSS_Init(void)
 
     HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 2U, 0U); /* 低于 ADC(DMA1_Ch1, 0) */
     HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
+    HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 3U, 0U); /* 仅统计起拍次数 */
+    HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
 
     g_biss.pos = 0U;
     g_biss.crc_ok = 0U;

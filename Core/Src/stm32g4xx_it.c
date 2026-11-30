@@ -201,7 +201,7 @@ void SysTick_Handler(void)
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */
-	Orth_CAL_LOW(&ENCOD_PLL);
+	// Orth_CAL_LOW(&ENCOD_PLL);
   Pgy_Slow_Loop();
 	
 

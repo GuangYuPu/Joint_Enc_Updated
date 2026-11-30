@@ -26,11 +26,12 @@ extern "C" {
 #define BISS_TIM_PSC             0U
 #define BISS_TIM_ARR             66U     /* 67 counts/bit -> 2.5075 MHz */
 #define BISS_CCR_MA              34U     /* MA 占空比 50.7% */
-#define BISS_CCR_SMP             28U     /* 采样点：MA 下降沿在 CNT=34，提前 6 拍
-                                            补偿 DMA 请求->读 IDR 的延迟，使实际
-                                            读取落在下降沿（数据眼中心）。可在线改
-                                            TIM3->CCR1 标定，扫 20~40 取全过窗口中点 */
-#define BISS_TRIG_CCR4           1U      /* TIM1_CH4 比较值：1 或 4249，按示波器相位定 */
+#define BISS_CCR_SMP             9U      /* 采样点：实测 DMA 读延迟约 25 拍，
+                                            CCR1=9 时实际读在 CNT≈34（MA 下降沿/眼中心），
+                                            CRC 错误率最低（约 0.05%）。换板需重新扫 CCR1 标定 */
+#define BISS_TRIG_CCR4           4250U   /* TIM1_CH4 比较值 = ARR：中心对齐下每周期只匹配一次 */
+                                            /* 取 1..4249 会上下行各匹配一次 -> 帧被 2 倍频触发 */
+                                            /* 起拍在周期中点，帧在下一个 ADC 前约 3.8us 结束 */
 #define BISS_USE_CC4E            0U      /* 0 = 不使能 CH4 引脚输出（PA11 是低边 PWM，安全起见不开） */
 
 /* ===== 引脚 ===== */
@@ -44,6 +45,7 @@ typedef struct
     uint8_t  crc_ok;         /* 最近一帧 CRC 是否通过 */
     uint8_t  fault;          /* 按 BISS_ERR_ACTIVE_HIGH 换算后的故障标志 */
     uint32_t frame_cnt;      /* DMA 完成帧计数 */
+    uint32_t trig_cnt;       /* 起拍触发计数（DMA2_Ch3 完成次数） */
     uint32_t crc_err_cnt;    /* CRC 错计数 */
     uint32_t no_str_cnt;     /* 找不到 ACK->STR 计数 */
     uint32_t short_cnt;      /* 采样不齐计数 */
