@@ -34,8 +34,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 /* SW_PWM (PB6) main switch thresholds: ON >= 60V, OFF <= 50V (10V hysteresis) */
-#define SW_PWM_ON_VOLTAGE     68.0f
-#define SW_PWM_OFF_VOLTAGE    55.0f
+#define SW_PWM_ON_VOLTAGE     28.0f
+#define SW_PWM_OFF_VOLTAGE    25.0f
 
 /* USER CODE END PD */
 

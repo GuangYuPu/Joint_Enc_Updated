@@ -72,14 +72,15 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 
         ADC_FLAG = 1;
 
-        if (ADC_FLAG && SLO_FLAG)
+        // if (ADC_FLAG && SLO_FLAG)
+        if (1)
         {
             SLO_FLAG = 0;
             ADC_FLAG = 0;
             BISS_SLO_MISS = 0;
             FOC_RUN();
         }
-        else if ((motor_status == Running) || (motor_status == CurControl) || (motor_status == VolControl))
+        else if ((motor_status == Running) || (motor_status == CurControl))
         {
             /* P1-2: 编码器失联保护：连续 20 个 PWM 周期(约 1ms)没有新位置，
                先关 PWM 再进故障，避免用旧角度/旧占空比继续跑 */

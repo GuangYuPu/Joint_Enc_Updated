@@ -129,7 +129,7 @@ int main(void)
 		{
 			case 0 :
 			{
-				printf_DMA( "angle:%f\n",voltage_power_supply);
+				printf_DMA( "angle:%d\n",ENCOD_PLL.ANGLE_ROTOR_INT);
 //				printf_DMA( "angle:%f,%f\n",BzCurrent,((float)((ENCOD_PLL.ANGLE_ROTOR_MINT_Calib))*360/65535)+BZComp*360);
 				break;
 			}

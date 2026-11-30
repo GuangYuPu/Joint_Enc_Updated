@@ -17,4 +17,11 @@ void Pgy_MainLoop();
 
 void FOC_RUN();
 
+extern uint16_t duty_a;
+extern uint16_t duty_b;
+extern uint16_t duty_c;
+extern uint16_t duty_u;
+extern uint16_t duty_v;
+extern uint16_t duty_w;
+
 #endif

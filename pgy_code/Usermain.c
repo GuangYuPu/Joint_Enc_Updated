@@ -1,7 +1,24 @@
 #include "Usermain.h"
 
+/* ================= 台架功率级测试开关（临时，测完置 0） =================
+ * 0 = 正常
+ * 1 = 实验A：关掉低边输出，只留高边
+ *       注意：高边靠自举供电，低边不导通时自举充不上电，高边只能维持很短时间，
+ *       所以"电流消失"是必然结果，不能作为低边导通的证据（只能证明反命题）
+ * 2 = 实验B：关掉高边输出，只留低边
+ * 3 = 实验C：反转低边极性（若 LIN 是低有效，这会让直通消失 -> 结论确定）
+ *======================================================================== */
+#define FOC_TEST_MODE   0
+
 uint8_t SLO_FLAG = 0;
 uint8_t ADC_FLAG = 0;
+
+uint16_t duty_a = 0;
+uint16_t duty_b = 0;
+uint16_t duty_c = 0;
+uint16_t duty_u = 0;
+uint16_t duty_v = 0;
+uint16_t duty_w = 0;
 
 void Pgy_Init()
 {
@@ -84,16 +101,41 @@ void FOC_RUN()
         /**********µçÑ¹¿ª»·²âÊÔ*******/
 
         PWMSet();
-        voltage_power_supply = 48.0f;
-        Angle += AngleAdd;
+//        voltage_power_supply = 72.0f;
+//        Angle += AngleAdd;
 
-        M0.electrical_angle_int = Angle;
-        getFOCCurrents(&M0, M0.electrical_angle_int);
-        setPhaseVoltage(&M0, testUq, testUd, Angle);
+//        M0.electrical_angle_int = Angle;
+//        getFOCCurrents(&M0, M0.electrical_angle_int);
+//        setPhaseVoltage(&M0, testUq, testUd, Angle);
 
-        M1.electrical_angle_int = Angle;
-        getFOCCurrents(&M1, M1.electrical_angle_int);
-        setPhaseVoltage(&M1, testUq, testUd, Angle);
+//        M1.electrical_angle_int = Angle;
+//        getFOCCurrents(&M1, M1.electrical_angle_int);
+//        setPhaseVoltage(&M1, testUq, testUd, Angle);
+
+#if (FOC_TEST_MODE != 0)
+        /* 每拍都执行：PWMSet() 会用 pwm_state 把 CCER 恢复回来，单次执行会被覆盖 */
+#if (FOC_TEST_MODE == 1)
+        /* 实验A：关掉三路低边输出 */
+        TIM1->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
+        TIM8->CCER &= ~(TIM_CCER_CC1NE | TIM_CCER_CC2NE | TIM_CCER_CC3NE);
+#elif (FOC_TEST_MODE == 2)
+        /* 实验B：关掉三路高边输出 */
+        TIM1->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
+        TIM8->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC2E | TIM_CCER_CC3E);
+#elif (FOC_TEST_MODE == 3)
+        /* 实验C：反转低边输出极性（CCxNP） */
+        TIM1->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
+        TIM8->CCER |= (TIM_CCER_CC1NP | TIM_CCER_CC2NP | TIM_CCER_CC3NP);
+#endif
+#endif
+
+       TIM1->CCR1 = duty_u;
+       TIM1->CCR2 = duty_v;
+       TIM1->CCR3 = duty_w;
+
+       TIM8->CCR1 = duty_a;
+       TIM8->CCR2 = duty_b;
+       TIM8->CCR3 = duty_c;
 
         /**********µçÑ¹¿ª»·²âÊÔ*******/
 
