@@ -59,6 +59,15 @@ static void biss_arm(void)
     DMA2_Channel2->CCR |= DMA_CCR_EN;
 }
 
+/* ---------- 软件起拍：每个控制周期调用一次（ADC 中断开头） ---------- */
+void BiSS_Start(void)
+{
+    biss_arm();
+    TIM3->CNT = 0U;
+    TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
+    g_biss.trig_cnt++;
+}
+
 /* ---------- 解帧 ---------- */
 static void biss_decode(void)
 {
@@ -151,7 +160,6 @@ void DMA2_Channel1_IRQHandler(void)
     TIM3->CNT = 0U;
 
     biss_decode();
-    biss_arm();
 
     /* P1-1: 只有 CRC 通过的帧才算位置有效；CRC 错时不置位，
        避免 FOC 把旧角度当成新数据继续跑 */
@@ -165,7 +173,7 @@ void DMA2_Channel1_IRQHandler(void)
     //     FOC_RUN();
     // }
 
-    TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等下一次 TIM1_CH4 比较 */
+    TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等下一次 BiSS_Start() */
 }
 
 /* ---------- 初始化 ---------- */
@@ -257,7 +265,7 @@ void BiSS_Init(void)
     DMA2_Channel3->CPAR = (uint32_t)&TIM3->CR1;
     DMA2_Channel3->CMAR = (uint32_t)&biss_start_val;
     DMA2_Channel3->CNDTR = 1U;
-    DMA2_Channel3->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE); /* TCIE: 统计起拍次数 */
+    /* DMA2_Ch3 起拍链路已停用（保留配置便于回退），不使能 */
 
     /* ---- CR1 序列：前 N-2 次继续跑，最后一次置 OPM，第 54 拍硬件停机 ---- */
     for (i = 0U; i < (BISS_NCLK - 2U); i++)
@@ -283,7 +291,7 @@ void BiSS_Init(void)
     /* ---- 最后才接上 TIM1_CH4 比较触发 ---- */
     TIM1->CCR4 = BISS_TRIG_CCR4;
     TIM1->CCMR2 |= (6U << 12) | (1U << 11); /* OC4 = PWM1 + 预装载 */
-    TIM1->DIER |= TIM_DIER_CC4DE;           /* CC4 事件 -> DMA 请求 */
+    /* 起拍已改为软件方式（BiSS_Start），不再用 TIM1_CH4 触发 */
 #if (BISS_USE_CC4E != 0U)
     TIM1->CCER |= TIM_CCER_CC4E; /* 默认不开：PA11 是 U 相低边 CH1N */
 #endif
