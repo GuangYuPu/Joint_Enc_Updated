@@ -47,7 +47,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
     if (hadc->Instance == ADC1)
     {
         /* 每个控制周期起一帧 BiSS（软件起拍） */
-        BiSS_Start();
+        BiSS_Service();
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);
 

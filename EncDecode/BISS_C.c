@@ -43,6 +43,8 @@ static uint8_t crc6_bit(uint8_t crc, uint8_t bit)
     return crc;
 }
 
+static void biss_decode(void);   /* 前置声明：BiSS_Service 在定义前就要调用 */
+
 /* ---------- 每帧武装两个 DMA ---------- */
 static void biss_arm(void)
 {
@@ -50,7 +52,7 @@ static void biss_arm(void)
     DMA2->IFCR = DMA_IFCR_CGIF1;
     DMA2_Channel1->CMAR = (uint32_t)slo_raw;
     DMA2_Channel1->CNDTR = BISS_NCLK;
-    DMA2_Channel1->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE);
+    DMA2_Channel1->CCR  |= DMA_CCR_EN;   /* 不开 TCIE：改为 ADC 中断里同步查询 */
 
     DMA2_Channel2->CCR &= ~DMA_CCR_EN;
     DMA2->IFCR = DMA_IFCR_CGIF2;
@@ -59,9 +61,17 @@ static void biss_arm(void)
     DMA2_Channel2->CCR |= DMA_CCR_EN;
 }
 
-/* ---------- 软件起拍：每个控制周期调用一次（ADC 中断开头） ---------- */
-void BiSS_Start(void)
+/* ---------- 每周期处理：ADC 中断开头调用 ----------
+ * 1) 上一帧已采满(CNDTR==0) -> 同步解码（此时数据已稳定存放在 slo_raw）
+ * 2) 重新武装并启动下一帧
+ * 全部在 ADC 中断里完成，不依赖额外中断，帧率必然等于控制频率
+ *---------------------------------------------------------- */
+void BiSS_Service(void)
 {
+    if (DMA2_Channel1->CNDTR == 0U)
+    {
+        biss_decode();
+    }
     biss_arm();
     TIM3->CNT = 0U;
     TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
@@ -276,8 +286,7 @@ void BiSS_Init(void)
 
     /* 运行期再设一次，防止 CubeMX 重新生成 dma.c 时被改回 0 */
     HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U);   /* FOC 让出最高优先级 */
-    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 0U, 0U);   /* BiSS 解码/重装可抢占 FOC */
-    HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
+    /* DMA2_Channel1 中断不再使能：解码改在 ADC 中断里同步做 */
     HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 3U, 0U); /* 仅统计起拍次数 */
     HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
 
