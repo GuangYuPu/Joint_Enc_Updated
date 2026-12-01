@@ -49,6 +49,8 @@ static uint8_t crc6_bit(uint8_t crc, uint8_t bit)
     return crc;
 }
 
+static void biss_decode(void);   /* 前置声明：BiSS_DecodeIfReady 在定义前就要调用 */
+
 /* ---------- 每帧武装两个 DMA ---------- */
 static void biss_arm(void)
 {

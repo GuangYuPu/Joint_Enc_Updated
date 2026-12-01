@@ -1,6 +1,7 @@
 /*ä¸»ä¸­æ–­-ç”¨äºè¿è¡Œç”µæµç¯ç­‰å…³é”®ç¯è·¯*/
 #include "CurrentLoop.h"
 #include "usermain.h"
+#include "BISS_C.h"
 #include "Protection.h"
 
 /* P1-2: BiSS Î»ÖÃÊ§Áª¼ÆÊı£¨Á¬Ğø¶àÉÙ¸ö PWM ÖÜÆÚÃ»ÓĞÓĞĞ§Ö¡£© */
