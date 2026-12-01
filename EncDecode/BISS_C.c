@@ -49,8 +49,6 @@ static uint8_t crc6_bit(uint8_t crc, uint8_t bit)
     return crc;
 }
 
-static void biss_decode(void);   /* 前置声明：BiSS_DecodeIfReady 在定义前就要调用 */
-
 /* ---------- 每帧武装两个 DMA ---------- */
 static void biss_arm(void)
 {
@@ -58,41 +56,13 @@ static void biss_arm(void)
     DMA2->IFCR = DMA_IFCR_CGIF1;
     DMA2_Channel1->CMAR = (uint32_t)slo_raw;
     DMA2_Channel1->CNDTR = BISS_NCLK;
-    DMA2_Channel1->CCR |= DMA_CCR_EN;   /* 解码已移到 ADC 中断，不用 TC 中断 */
+    DMA2_Channel1->CCR |= (DMA_CCR_EN | DMA_CCR_TCIE);
 
     DMA2_Channel2->CCR &= ~DMA_CCR_EN;
     DMA2->IFCR = DMA_IFCR_CGIF2;
     DMA2_Channel2->CMAR = (uint32_t)biss_cr1_seq;
     DMA2_Channel2->CNDTR = BISS_NCLK - 1U;
     DMA2_Channel2->CCR |= DMA_CCR_EN;
-}
-
-/* ---------- decode if the previous frame is complete ----------
- * 在 FOC(ADC) 中断开头调用：
- *   - 帧已采满(CNDTR==0) -> 同步解码，FOC 立刻用到最新位置
- *   - 帧还没采满      -> short_cnt++（说明起拍太晚，帧跨到 ADC 之后了）
- * 这样 FOC 的启动时刻固定，不会被高优先级解码中断抢占产生抖动
- *------------------------------------------------------------ */
-void BiSS_DecodeIfReady(void)
-{
-    uint32_t t0;
-
-    if (DMA2_Channel1->CNDTR != 0U)
-    {
-        g_biss.short_cnt++;     /* 帧没采满：起拍太晚 */
-        return;
-    }
-
-    t0 = DWT->CYCCNT;
-    biss_decode();
-    g_decode_cycles = DWT->CYCCNT - t0;
-    g_decode_us = g_decode_cycles / 168U;
-
-    if (g_biss.crc_ok != 0U)
-    {
-        g_biss.frame_cnt++;
-        SLO_FLAG = 1;
-    }
 }
 
 /* ---------- software start: called at the beginning of ADC ISR ---------- */
@@ -340,7 +310,8 @@ void BiSS_Init(void)
 
     /* 运行期再设一次，防止 CubeMX 重新生成 dma.c 时被改回 0 */
     HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U);   /* FOC 让出最高优先级 */
-    /* DMA2_Channel1 中断不再使能：解码在 ADC(FOC) 中断开头同步执行 */
+    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 0U, 0U);   /* BiSS 解码/重装可抢占 FOC */
+    HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
     HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 3U, 0U); /* 仅统计起拍次数 */
     HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
 

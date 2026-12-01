@@ -1,7 +1,6 @@
 /*ä¸»ä¸­æ–­-ç”¨äºŽè¿è¡Œç”µæµçŽ¯ç­‰å…³é”®çŽ¯è·¯*/
 #include "CurrentLoop.h"
 #include "usermain.h"
-#include "BISS_C.h"
 #include "Protection.h"
 
 /* P1-2: BiSS Î»ÖÃÊ§Áª¼ÆÊý£¨Á¬Ðø¶àÉÙ¸ö PWM ÖÜÆÚÃ»ÓÐÓÐÐ§Ö¡£© */
@@ -52,8 +51,6 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
     if (hadc->Instance == ADC1)
     {
         uint32_t isr_t0 = DWT->CYCCNT;
-        BiSS_DecodeIfReady();   /* decode position synchronously at FOC ISR entry */
-
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);
 
