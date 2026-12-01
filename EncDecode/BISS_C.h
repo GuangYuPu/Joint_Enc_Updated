@@ -19,7 +19,7 @@ extern "C" {
 /* ===== 协议参数（供应商 2026-11-27 确认） ===== */
 #define BISS_POS_BITS            17U     /* 单圈位置位数 */
 #define BISS_CRCLEN              6U      /* CRC 位数 */
-#define BISS_NCLK                54U     /* 每帧时钟数：ACK 最多 26 拍 + 28 位帧 */
+#define BISS_NCLK                36U     /* 每帧时钟数：ACK 最多 26 拍 + 28 位帧 */
 #define BISS_ERR_ACTIVE_HIGH     1U      /* ERR/WRN 极性：1 = 位为 1 表示故障（待实测确认） */
 
 /* ===== 位时序（TIM3，168 MHz） ===== */
@@ -30,9 +30,11 @@ extern "C" {
                                             CCR1=28 时实际读在 CNT≈34（MA 下降沿/眼中心）。
                                             注：硬件起拍时该值为 9（延迟约 25 拍），
                                             起拍方式变了必须重新扫 CCR1 标定。 */
-#define BISS_TRIG_CCR4           4250U   /* TIM1_CH4 比较值 = ARR：中心对齐下每周期只匹配一次 */
-                                            /* 取 1..4249 会上下行各匹配一次 -> 帧被 2 倍频触发 */
-                                            /* 起拍在周期中点，帧在下一个 ADC 前约 3.8us 结束 */
+#define BISS_TRIG_CCR4           2620U   /* 起拍点（中心对齐下取“下数”那一次）：
+                                             t = 50.6us - CCR4*5.953ns = 35.0us，
+                                             距下一次 ADC 约 15.6us（原来 25.3us）。
+                                             CCR4 越大起拍越晚、延迟越小；若帧跨到下一个
+                                             ADC 帧率会掉到 ~9880 -> 把 CCR4 调小。*/
 #define BISS_USE_CC4E            0U      /* 0 = 不使能 CH4 引脚输出（PA11 是低边 PWM，安全起见不开） */
 
 /* ===== 引脚 ===== */

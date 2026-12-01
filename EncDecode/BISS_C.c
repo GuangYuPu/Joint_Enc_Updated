@@ -74,7 +74,12 @@ void TIM1_CC_IRQHandler(void)
     if ((TIM1->SR & TIM_SR_CC4IF) != 0U)
     {
         TIM1->SR = ~TIM_SR_CC4IF;
-        BiSS_Start();
+        /* CCR4 在中心对齐下每周期匹配两次（上数/下数各一次），
+           只认“下数”那一次 = 周期后半段 = 靠近下一次 ADC */
+        if ((TIM1->CR1 & TIM_CR1_DIR) != 0U)
+        {
+            BiSS_Start();
+        }
     }
 }
 
