@@ -355,6 +355,11 @@
           <WinNumber>1</WinNumber>
           <ItemText>g_isr_cycles_max,0x0A</ItemText>
         </Ww>
+        <Ww>
+          <count>41</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>g_start_to_adc_us,0x0A</ItemText>
+        </Ww>
       </WatchWindow1>
       <WatchWindow2>
         <Ww>

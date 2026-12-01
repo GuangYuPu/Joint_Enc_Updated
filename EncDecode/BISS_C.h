@@ -64,6 +64,8 @@ extern volatile uint32_t g_start_cycles;   /* 起拍时的 DWT 时间戳 */
 extern volatile uint32_t g_start_to_adc;   /* 起拍 -> 下一次 ADC 的周期数 */
 extern volatile uint32_t g_start_to_adc_us;/* 同上，单位 us（已除以 168） */
 extern volatile uint32_t g_adc_period_us;  /* 实测控制周期（us），应 ~50.6 */
+extern volatile uint32_t g_decode_cycles;  /* 解码中断耗时（周期数） */
+extern volatile uint32_t g_decode_us;      /* 解码中断耗时（us） */
 uint8_t  BiSS_Get(BISS_T *out);           /* 主循环取一份快照，返回 crc_ok */
 uint16_t BiSS_GetAngle16(void);           /* 17 bit -> 16 bit */
 void     BiSS_DumpFrame(char *s);         /* 调试：BISS_NCLK 位 '0'/'1'，s 至少 NCLK+1 字节 */
