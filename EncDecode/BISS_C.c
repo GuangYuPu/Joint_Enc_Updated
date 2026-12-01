@@ -65,10 +65,11 @@ static void biss_arm(void)
 /* ---------- software start: called at the beginning of ADC ISR ---------- */
 void BiSS_Start(void)
 {
-    TIM3->CR1 = 0U;                  /* force stop (clear CEN / OPM) */
+    TIM3->CR1 = 0U; /* force stop (clear CEN / OPM) */
     TIM3->CNT = 0U;
-    biss_arm();                      /* arm Ch1 (samples) + Ch2 (stop seq) */
+    biss_arm(); /* arm Ch1 (samples) + Ch2 (stop seq) */
     TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
+    g_biss.trig_cnt++;   /* 起拍计数：调试用，确认起拍是否真的执行 */
 }
 
 /* ---------- TIM1_CH4 比较中断：周期中点起拍 ---------- */
@@ -82,7 +83,7 @@ void TIM1_CC_IRQHandler(void)
         if ((TIM1->CR1 & TIM_CR1_DIR) != 0U)
         {
             BiSS_Start();
-            g_start_cycles = DWT->CYCCNT;   /* 记录起拍时刻 */
+            g_start_cycles = DWT->CYCCNT; /* 记录起拍时刻 */
         }
     }
 }
@@ -173,7 +174,7 @@ void DMA2_Channel3_IRQHandler(void)
 
 void DMA2_Channel1_IRQHandler(void)
 {
-    uint32_t dec_t0 = DWT->CYCCNT;   /* 解码耗时测量 */
+    uint32_t dec_t0 = DWT->CYCCNT; /* 解码耗时测量 */
 
     DMA2->IFCR = DMA_IFCR_CGIF1;
 
@@ -191,10 +192,13 @@ void DMA2_Channel1_IRQHandler(void)
         SLO_FLAG = 1;
     }
 
-    // if (ADC_FLAG && SLO_FLAG)
-    // {
-    //     FOC_RUN();
-    // }
+    if (ADC_FLAG && SLO_FLAG)
+    {
+        SLO_FLAG = 0;
+        ADC_FLAG = 0;
+        BISS_SLO_MISS = 0;   /* 双边成立说明位置正常，清失联计数 */
+        FOC_RUN();
+    }
 
     TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等下一次 TIM1_CH4 比较 */
 
@@ -210,7 +214,7 @@ void BiSS_Init(void)
     /* 使能 DWT 周期计数器，用于测量 FOC 中断耗时 */
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CYCCNT = 0U;
-    DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
     __HAL_RCC_GPIOB_CLK_ENABLE();
     __HAL_RCC_GPIOC_CLK_ENABLE();
@@ -305,8 +309,8 @@ void BiSS_Init(void)
     biss_cr1_seq[BISS_NCLK - 2U] = TIM_CR1_CEN | TIM_CR1_ARPE | TIM_CR1_OPM;
 
     /* 运行期再设一次，防止 CubeMX 重新生成 dma.c 时被改回 0 */
-    HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U);   /* FOC 让出最高优先级 */
-    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 0U, 0U);   /* BiSS 解码/重装可抢占 FOC */
+    HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, 1U, 0U); /* FOC 让出最高优先级 */
+    HAL_NVIC_SetPriority(DMA2_Channel1_IRQn, 0U, 0U); /* BiSS 解码/重装可抢占 FOC */
     HAL_NVIC_EnableIRQ(DMA2_Channel1_IRQn);
     HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 3U, 0U); /* 仅统计起拍次数 */
     HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
@@ -323,7 +327,7 @@ void BiSS_Init(void)
     TIM1->CCMR2 |= (6U << 12) | (1U << 11); /* OC4 = PWM1 + 预装载 */
     /* 起拍改由 TIM1_CH4 比较中断触发（周期中点，25.3us）：
      * 硬件定时精确定位 + 软件强制复位起拍，既保证 20kHz 又保持低延迟 */
-    TIM1->SR   &= ~TIM_SR_CC4IF;
+    TIM1->SR &= ~TIM_SR_CC4IF;
     TIM1->DIER |= TIM_DIER_CC4IE;
     HAL_NVIC_SetPriority(TIM1_CC_IRQn, 0U, 0U);
     HAL_NVIC_EnableIRQ(TIM1_CC_IRQn);

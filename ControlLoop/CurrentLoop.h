@@ -63,6 +63,8 @@ extern float testUd;
 extern float testUq;
 extern float IDrag;
 
+extern uint16_t BISS_SLO_MISS;
+
 extern int16_t Angle;
 
 extern int16_t AngleAdd;
