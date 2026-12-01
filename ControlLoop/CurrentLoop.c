@@ -50,7 +50,6 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
     if (hadc->Instance == ADC1)
     {
-        BiSS_Start();   /* software start of BiSS frame */
         uint32_t isr_t0 = DWT->CYCCNT;
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 0);

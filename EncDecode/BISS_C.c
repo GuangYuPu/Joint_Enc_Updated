@@ -68,6 +68,16 @@ void BiSS_Start(void)
     TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
 }
 
+/* ---------- TIM1_CH4 比较中断：周期中点起拍 ---------- */
+void TIM1_CC_IRQHandler(void)
+{
+    if ((TIM1->SR & TIM_SR_CC4IF) != 0U)
+    {
+        TIM1->SR = ~TIM_SR_CC4IF;
+        BiSS_Start();
+    }
+}
+
 /* ---------- 解帧 ---------- */
 static void biss_decode(void)
 {
@@ -298,7 +308,12 @@ void BiSS_Init(void)
     /* ---- 最后才接上 TIM1_CH4 比较触发 ---- */
     TIM1->CCR4 = BISS_TRIG_CCR4;
     TIM1->CCMR2 |= (6U << 12) | (1U << 11); /* OC4 = PWM1 + 预装载 */
-    /* hardware start disabled: BiSS_Start() is called from ADC ISR */
+    /* 起拍改由 TIM1_CH4 比较中断触发（周期中点，25.3us）：
+     * 硬件定时精确定位 + 软件强制复位起拍，既保证 20kHz 又保持低延迟 */
+    TIM1->SR   &= ~TIM_SR_CC4IF;
+    TIM1->DIER |= TIM_DIER_CC4IE;
+    HAL_NVIC_SetPriority(TIM1_CC_IRQn, 0U, 0U);
+    HAL_NVIC_EnableIRQ(TIM1_CC_IRQn);
 #if (BISS_USE_CC4E != 0U)
     TIM1->CCER |= TIM_CCER_CC4E; /* 默认不开：PA11 是 U 相低边 CH1N */
 #endif
