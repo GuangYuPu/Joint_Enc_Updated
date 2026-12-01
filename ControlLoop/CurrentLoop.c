@@ -4,7 +4,7 @@
 #include "Protection.h"
 
 /* P1-2: BiSS 位置失联计数（连续多少个 PWM 周期没有有效帧） */
-static uint16_t BISS_SLO_MISS = 0;
+static volatile uint16_t BISS_SLO_MISS = 0;
 
 int16_t Angle = 0;
 int16_t AngleAdd = 121;

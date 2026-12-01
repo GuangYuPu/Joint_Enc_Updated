@@ -10,8 +10,8 @@
  *======================================================================== */
 #define FOC_TEST_MODE   0
 
-uint8_t SLO_FLAG = 0;
-uint8_t ADC_FLAG = 0;
+volatile uint8_t SLO_FLAG = 0;
+volatile uint8_t ADC_FLAG = 0;
 
 /* ================= 位置采集频率监视 =================
  * FREQ_FLAG = 0 : 位置采集频率接近 20 kHz（本系统标称 19.76 kHz）
@@ -61,12 +61,12 @@ void PosFreq_Monitor(void)
     }
 }
 
-uint16_t duty_a = 0;
-uint16_t duty_b = 0;
-uint16_t duty_c = 0;
-uint16_t duty_u = 0;
-uint16_t duty_v = 0;
-uint16_t duty_w = 0;
+volatile uint16_t duty_a = 0;
+volatile uint16_t duty_b = 0;
+volatile uint16_t duty_c = 0;
+volatile uint16_t duty_u = 0;
+volatile uint16_t duty_v = 0;
+volatile uint16_t duty_w = 0;
 
 void Pgy_Init()
 {

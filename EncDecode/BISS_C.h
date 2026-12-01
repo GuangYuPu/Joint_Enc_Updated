@@ -30,7 +30,7 @@ extern "C" {
                                             CCR1=28 时实际读在 CNT≈34（MA 下降沿/眼中心）。
                                             注：硬件起拍时该值为 9（延迟约 25 拍），
                                             起拍方式变了必须重新扫 CCR1 标定。 */
-#define BISS_TRIG_CCR4           2000U   /* 起拍点：t = 50.6us - CCR4*5.953ns = 38.7us */
+#define BISS_TRIG_CCR4           4032U   /* 起拍点：t = 50.6us - CCR4*5.953ns = 38.7us */
 #define BISS_USE_CC4E            0U      /* 0 = 不使能 CH4 引脚输出（PA11 是低边 PWM，安全起见不开） */
 
 /* ===== 引脚 ===== */
