@@ -26,7 +26,6 @@ volatile uint8_t  FREQ_FLAG     = 1;
 volatile uint32_t g_pos_freq_hz = 0;   /* 位置采集（BiSS 解帧）实测频率 */
 volatile uint32_t g_foc_freq_hz = 0;   /* FOC_RUN 实测调用频率 */
 volatile uint32_t g_foc_cnt     = 0;   /* FOC_RUN 调用计数 */
-volatile uint32_t g_trig_freq_hz = 0;  /* BiSS 起拍触发实测频率 */
 
 /* 每 1 ms 在 SysTick（Pgy_Slow_Loop）里调用一次 */
 void PosFreq_Monitor(void)
@@ -34,7 +33,6 @@ void PosFreq_Monitor(void)
     static uint32_t last_ms  = 0;
     static uint32_t last_enc = 0;
     static uint32_t last_foc = 0;
-    static uint32_t last_trig = 0;
     uint32_t now_ms = HAL_GetTick();
     uint32_t dt     = now_ms - last_ms;
     uint32_t d_enc, d_foc;
@@ -52,8 +50,6 @@ void PosFreq_Monitor(void)
 
     g_pos_freq_hz = (d_enc * 1000U) / dt;
     g_foc_freq_hz = (d_foc * 1000U) / dt;
-    g_trig_freq_hz = ((g_biss.trig_cnt - last_trig) * 1000U) / dt;
-    last_trig = g_biss.trig_cnt;
 
     if ((g_pos_freq_hz >= POS_FREQ_MIN_HZ) && (g_pos_freq_hz <= POS_FREQ_MAX_HZ))
     {

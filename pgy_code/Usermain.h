@@ -21,7 +21,6 @@ void FOC_RUN();
 extern volatile uint8_t  FREQ_FLAG;      /* 0 = 接近 20 kHz */
 extern volatile uint32_t g_pos_freq_hz;  /* BiSS 解帧实测频率 */
 extern volatile uint32_t g_foc_freq_hz;  /* FOC 实测频率 */
-extern volatile uint32_t g_trig_freq_hz; /* BiSS 起拍触发频率 */
 void PosFreq_Monitor(void);
 
 extern uint16_t duty_a;

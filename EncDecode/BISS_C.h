@@ -30,11 +30,7 @@ extern "C" {
                                             CCR1=28 时实际读在 CNT≈34（MA 下降沿/眼中心）。
                                             注：硬件起拍时该值为 9（延迟约 25 拍），
                                             起拍方式变了必须重新扫 CCR1 标定。 */
-#define BISS_TRIG_CCR4           2620U   /* 起拍点（中心对齐下取“下数”那一次）：
-                                             t = 50.6us - CCR4*5.953ns = 35.0us，
-                                             距下一次 ADC 约 15.6us（原来 25.3us）。
-                                             CCR4 越大起拍越晚、延迟越小；若帧跨到下一个
-                                             ADC 帧率会掉到 ~9880 -> 把 CCR4 调小。*/
+#define BISS_TRIG_CCR4           2000U   /* 起拍点：t = 50.6us - CCR4*5.953ns = 38.7us */
 #define BISS_USE_CC4E            0U      /* 0 = 不使能 CH4 引脚输出（PA11 是低边 PWM，安全起见不开） */
 
 /* ===== 引脚 ===== */
@@ -60,12 +56,10 @@ void     BiSS_Init(void);                 /* 在 MotorInit() 之前调用 */
 void     BiSS_Start(void);                /* software start, call at ADC ISR entry */
 
 /* 诊断：起拍时刻距下一次 ADC 的周期数（168 周期 = 1us） */
-extern volatile uint32_t g_start_cycles;   /* 起拍时的 DWT 时间戳 */
-extern volatile uint32_t g_start_to_adc;   /* 起拍 -> 下一次 ADC 的周期数 */
-extern volatile uint32_t g_start_to_adc_us;/* 同上，单位 us（已除以 168） */
-extern volatile uint32_t g_adc_period_us;  /* 实测控制周期（us），应 ~50.6 */
-extern volatile uint32_t g_decode_cycles;  /* 解码中断耗时（周期数） */
-extern volatile uint32_t g_decode_us;      /* 解码中断耗时（us） */
+/* ===== 诊断变量（调试窗口只看这几个）===== */
+extern volatile uint32_t g_start_cycles;     /* 内部：起拍时刻的 DWT 时间戳 */
+extern volatile uint32_t g_start_to_adc_us;  /* ① 起拍 -> 下一次 ADC 的间隔 (us) */
+extern volatile uint32_t g_decode_us;        /* ② 解码中断耗时 (us) */
 uint8_t  BiSS_Get(BISS_T *out);           /* 主循环取一份快照，返回 crc_ok */
 uint16_t BiSS_GetAngle16(void);           /* 17 bit -> 16 bit */
 void     BiSS_DumpFrame(char *s);         /* 调试：BISS_NCLK 位 '0'/'1'，s 至少 NCLK+1 字节 */

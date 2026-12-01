@@ -43,8 +43,7 @@ float Filt4;
 /*****测试用代码*****/
 
 /* FOC 中断耗时测量（DWT，168MHz -> 1us=168 clocks） */
-volatile uint32_t g_isr_cycles = 0;
-volatile uint32_t g_isr_cycles_max = 0;
+volatile uint32_t g_foc_us = 0;
 
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
@@ -104,21 +103,8 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
             BISS_SLO_MISS = 0;
         }
 
-        g_start_to_adc = isr_t0 - g_start_cycles;   /* start -> next ADC */
-        g_start_to_adc_us = g_start_to_adc / 168U;      /* 168 cycles = 1us */
-        {
-            static uint32_t prev_t0 = 0;
-            static uint32_t first = 1;
-            if (first) { first = 0; }
-            else { g_adc_period_us = (isr_t0 - prev_t0) / 168U; }
-            prev_t0 = isr_t0;
-        }
-
-        g_isr_cycles = DWT->CYCCNT - isr_t0;
-        if (g_isr_cycles > g_isr_cycles_max)
-        {
-            g_isr_cycles_max = g_isr_cycles;
-        }
+        g_foc_us = (DWT->CYCCNT - isr_t0) / 168U;              /* FOC duration (us) */
+        g_start_to_adc_us = (isr_t0 - g_start_cycles) / 168U;  /* start -> this ADC (us) */
 
         HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, 1);
     }

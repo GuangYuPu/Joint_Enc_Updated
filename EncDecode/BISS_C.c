@@ -23,10 +23,7 @@
 
 volatile BISS_T g_biss;
 volatile uint32_t g_start_cycles = 0;
-volatile uint32_t g_start_to_adc = 0;
 volatile uint32_t g_start_to_adc_us = 0;
-volatile uint32_t g_adc_period_us = 0;
-volatile uint32_t g_decode_cycles = 0;
 volatile uint32_t g_decode_us = 0;
 
 static volatile uint32_t slo_raw[BISS_NCLK] __ALIGNED(4);
@@ -201,8 +198,7 @@ void DMA2_Channel1_IRQHandler(void)
 
     TIM3->CR1 = TIM_CR1_ARPE; /* CEN=0，等下一次 TIM1_CH4 比较 */
 
-    g_decode_cycles = DWT->CYCCNT - dec_t0;
-    g_decode_us = g_decode_cycles / 168U;
+    g_decode_us = (DWT->CYCCNT - dec_t0) / 168U;
 }
 
 /* ---------- 初始化 ---------- */
