@@ -4,7 +4,7 @@
 #include "Protection.h"
 
 /* P1-2: BiSS 位置失联计数（连续多少个 PWM 周期没有有效帧） */
-uint16_t BISS_SLO_MISS = 0;   /* 鍘绘帀 static锛欱ISS_C.c 鐨勮В鐮佷腑鏂篃瑕佺敤 */
+static uint16_t BISS_SLO_MISS = 0;
 
 int16_t Angle = 0;
 int16_t AngleAdd = 121;
@@ -76,7 +76,8 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 
         ADC_FLAG = 1;
 
-        if (ADC_FLAG && SLO_FLAG)
+        // if (ADC_FLAG && SLO_FLAG)
+        if (1)
         {
             SLO_FLAG = 0;
             ADC_FLAG = 0;
