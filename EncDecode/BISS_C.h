@@ -58,6 +58,7 @@ extern volatile BISS_T g_biss;
 
 void     BiSS_Init(void);                 /* 在 MotorInit() 之前调用 */
 void     BiSS_Start(void);                /* software start, call at ADC ISR entry */
+void     BiSS_DecodeIfReady(void);        /* call at FOC(ADC) ISR entry */
 
 /* 诊断：起拍时刻距下一次 ADC 的周期数（168 周期 = 1us） */
 extern volatile uint32_t g_start_cycles;   /* 起拍时的 DWT 时间戳 */
