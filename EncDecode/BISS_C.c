@@ -22,6 +22,10 @@
 #include "BISS_C.h"
 
 volatile BISS_T g_biss;
+volatile uint32_t g_start_cycles = 0;
+volatile uint32_t g_start_to_adc = 0;
+volatile uint32_t g_start_to_adc_us = 0;
+volatile uint32_t g_adc_period_us = 0;
 
 static volatile uint32_t slo_raw[BISS_NCLK] __ALIGNED(4);
 static uint32_t biss_cr1_seq[BISS_NCLK - 1U] __ALIGNED(4);
@@ -79,6 +83,7 @@ void TIM1_CC_IRQHandler(void)
         if ((TIM1->CR1 & TIM_CR1_DIR) != 0U)
         {
             BiSS_Start();
+            g_start_cycles = DWT->CYCCNT;   /* ¼ÇÂ¼ÆðÅÄÊ±¿Ì */
         }
     }
 }

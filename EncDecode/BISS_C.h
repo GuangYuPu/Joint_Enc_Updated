@@ -58,6 +58,12 @@ extern volatile BISS_T g_biss;
 
 void     BiSS_Init(void);                 /* 在 MotorInit() 之前调用 */
 void     BiSS_Start(void);                /* software start, call at ADC ISR entry */
+
+/* 诊断：起拍时刻距下一次 ADC 的周期数（168 周期 = 1us） */
+extern volatile uint32_t g_start_cycles;   /* 起拍时的 DWT 时间戳 */
+extern volatile uint32_t g_start_to_adc;   /* 起拍 -> 下一次 ADC 的周期数 */
+extern volatile uint32_t g_start_to_adc_us;/* 同上，单位 us（已除以 168） */
+extern volatile uint32_t g_adc_period_us;  /* 实测控制周期（us），应 ~50.6 */
 uint8_t  BiSS_Get(BISS_T *out);           /* 主循环取一份快照，返回 crc_ok */
 uint16_t BiSS_GetAngle16(void);           /* 17 bit -> 16 bit */
 void     BiSS_DumpFrame(char *s);         /* 调试：BISS_NCLK 位 '0'/'1'，s 至少 NCLK+1 字节 */

@@ -104,6 +104,16 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
             BISS_SLO_MISS = 0;
         }
 
+        g_start_to_adc = isr_t0 - g_start_cycles;   /* start -> next ADC */
+        g_start_to_adc_us = g_start_to_adc / 168U;      /* 168 cycles = 1us */
+        {
+            static uint32_t prev_t0 = 0;
+            static uint32_t first = 1;
+            if (first) { first = 0; }
+            else { g_adc_period_us = (isr_t0 - prev_t0) / 168U; }
+            prev_t0 = isr_t0;
+        }
+
         g_isr_cycles = DWT->CYCCNT - isr_t0;
         if (g_isr_cycles > g_isr_cycles_max)
         {
