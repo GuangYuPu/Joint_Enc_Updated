@@ -333,37 +333,37 @@
         <Ww>
           <count>36</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_trig_freq_hz,0x0A</ItemText>
+          <ItemText>TIM3,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>37</count>
           <WinNumber>1</WinNumber>
-          <ItemText>TIM3,0x0A</ItemText>
+          <ItemText>g_biss,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>38</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_biss,0x0A</ItemText>
+          <ItemText>g_start_to_adc_us,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>39</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_isr_cycles,0x0A</ItemText>
+          <ItemText>g_foc_us,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>40</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_isr_cycles_max,0x0A</ItemText>
+          <ItemText>g_decode_us,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>41</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_start_to_adc_us,0x0A</ItemText>
+          <ItemText>ADC_FLAG,0x10</ItemText>
         </Ww>
         <Ww>
           <count>42</count>
           <WinNumber>1</WinNumber>
-          <ItemText>g_decode_us,0x0A</ItemText>
+          <ItemText>SLO_FLAG</ItemText>
         </Ww>
       </WatchWindow1>
       <WatchWindow2>
